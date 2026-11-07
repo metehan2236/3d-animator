@@ -46,6 +46,10 @@ Sonra Claude Code'u yeniden başlat ve bir film iste: "Yağmurlu bir sokakta ge�
 - Dikey (9:16) film hareketli örnekle denenmedi.
 - Skill temiz bir oturumda sıfırdan çalıştırılarak henüz sınanmadı.
 
-## Dosya ve lisans notları
+## Lisans
+
+Bu depodaki kod ve belgeler [MIT](LICENSE) lisanslıdır. Filmde kullandığın ses, müzik ve modeller kendi lisanslarına tabidir.
+
+## Dosya notları
 
 Depoda ses, müzik veya film dosyası yoktur. Sokak örneğinin ses kaynakları ve lisansları `assets/example-street-film/SOURCES.md` içinde listelidir; her dosyayı kendi sayfasından indirip lisansını tekrar kontrol et. Three.js ve GSAP pakete dahil değildir, kendi lisansları geçerlidir.
