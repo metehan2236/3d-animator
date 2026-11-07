@@ -1,0 +1,50 @@
+﻿<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.181.2/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.181.2/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; font-family: sans-serif; }
+      #film { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      #captions { position: absolute; inset: 0; }
+      .caption {
+        position: absolute; left: 300px; right: 300px; text-align: center;
+        color: #cfe5ff; font-size: 68px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.12;
+        text-shadow: 0 1px 3px rgba(0, 8, 34, 0.95), 0 2px 16px rgba(0, 14, 56, 0.95), 0 0 30px rgba(70, 140, 255, 0.6);
+      }
+      .caption-top { top: 84px; }
+      .caption-bottom { bottom: 58px; }
+      .caption .w { display: inline-block; }
+      .caption .hot { color: #ffdc6e; text-shadow: 0 1px 3px rgba(26, 8, 0, 0.95), 0 2px 16px rgba(36, 14, 0, 0.95), 0 0 26px rgba(255, 170, 50, 0.55); }
+      #hud { position: absolute; inset: 52px; color: #f4f7ff; font: 700 26px monospace; }
+      #hud i { position: absolute; width: 70px; height: 70px; border: 0 solid rgba(255, 255, 255, 0.9); }
+      #hud .tl { left: 0; top: 0; border-width: 4px 0 0 4px; }
+      #hud .tr { right: 0; top: 0; border-width: 4px 4px 0 0; }
+      #hud .bl { left: 0; bottom: 0; border-width: 0 0 4px 4px; }
+      #hud .br { right: 0; bottom: 0; border-width: 0 4px 4px 0; }
+      #rec { position: absolute; left: 28px; top: 26px; }
+      #dot { display: inline-block; width: 18px; height: 18px; margin-right: 10px; border-radius: 50%; background: #ff3b30; }
+      #lens { position: absolute; left: 28px; bottom: 26px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="26" data-width="1920" data-height="1080">
+      <canvas id="film" width="1920" height="1080" data-layout-allow-overflow></canvas>
+      <div id="captions" data-layout-allow-overflow></div>
+      <audio id="soundtrack" src="assets/soundtrack.wav" data-start="0" data-duration="26" data-track-index="10" data-volume="1"></audio>
+    </div>
+
+    <script type="module" src="./scene.js"></script>
+  </body>
+</html>

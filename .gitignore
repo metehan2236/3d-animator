@@ -1,0 +1,11 @@
+assets/example-retro-film/
+node_modules/
+__pycache__/
+.hyperframes/
+qa/
+raw/
+*.mp4
+*.mp3
+*.wav
+*.glb
+*.fbx
