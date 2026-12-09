@@ -282,8 +282,9 @@ export function createFilm({
   camera.filmGauge = 35;
 
   let shots = [];
-  let updateFn = () => {};
-  let frameFn = () => {};
+  // Every module of a film can register its own motion: the callbacks run in the order they were added.
+  const updateFns = [];
+  const frameFns = [];
   const ticks = [];
   const lensHooks = [];
   const screens = [];
@@ -647,7 +648,7 @@ export function createFilm({
       const softShadows = sampleHooks.length > 0;
       for (let i = 0; i < samples; i++) {
         const t = frameT + (i / Math.max(samples, 1)) * (shutter / fps);
-        updateFn(t);
+        for (const update of updateFns) update(t);
         for (const tick of ticks) tick(t);
         for (const hook of sampleHooks) hook(i, samples);
         poseCamera(shot, t);
@@ -937,6 +938,36 @@ export function createFilm({
   }
 
   // Visible light beam: crossed additive planes that fade along their length.
+  // A steady flow of particles: rain, falling snow, embers, a fountain, bubbles, exhaust sparks.
+  // Each particle is born inside `area` around `origin`, flies for `life` seconds and starts again.
+  // `origin` may be a function of time: particles then stay where they were born, like a trail.
+  // The flow runs between `from` and `to`. Particles are light, like burst: they show against
+  // something darker than themselves. Motion blur turns fast ones into streaks.
+  function stream({ origin = [0, 0, 0], area = [0, 0, 0], count = 200, life = 1.5, velocity = [0, 1, 0], spread = 0.3, gravity = 0, sway = 0, from = 0, to = Infinity, floor = -Infinity, seed = 1, color = [1.3, 1.35, 1.4], size = 0.01 }) {
+    const fx = sparks({ count, color, size });
+    const r = rng(seed);
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      items.push({ phase: r(), ox: (r() - 0.5) * area[0], oy: (r() - 0.5) * area[1], oz: (r() - 0.5) * area[2], vx: (r() - 0.5) * 2 * spread, vy: (r() - 0.5) * 2 * spread, vz: (r() - 0.5) * 2 * spread, turn: r() * Math.PI * 2 });
+    }
+    const originAt = typeof origin === "function" ? origin : () => origin;
+    ticks.push((t) => {
+      items.forEach((p, i) => {
+        const loops = Math.floor((t - from) / life - p.phase);
+        const age = t - from - (loops + p.phase) * life;
+        const born = t - age;
+        if (loops < 0 || born > to) return fx.set(i, 0, -500, 0);
+        const o = originAt(born);
+        const y = o[1] + p.oy + (velocity[1] + p.vy) * age - 0.5 * gravity * age * age;
+        if (y < floor) return fx.set(i, 0, -500, 0);
+        const wobble = sway ? sway * Math.sin(age * 1.7 + p.turn) : 0;
+        fx.set(i, o[0] + p.ox + (velocity[0] + p.vx) * age + wobble, y, o[2] + p.oz + (velocity[2] + p.vz) * age + (sway ? sway * Math.cos(age * 1.3 + p.turn) : 0));
+      });
+      fx.commit();
+    });
+    return fx;
+  }
+
   function shaft({ from, to, width = 0.7, color = 0xffa45c, opacity = 0.3 }) {
     const a = new THREE.Vector3(...from);
     const b = new THREE.Vector3(...to);
@@ -996,7 +1027,7 @@ export function createFilm({
 
   function renderAt(time) {
     frameT = Math.max(0, time);
-    frameFn(frameT);
+    for (const frame of frameFns) frame(frameT);
     for (const s of screens) s(frameT);
     filmPass.uniforms.frame.value = Math.round(frameT * fps);
     composer.render(1 / fps);
@@ -1020,14 +1051,15 @@ export function createFilm({
     bakeEnvironment,
     wire,
     shaft,
-    onUpdate: (fn) => { updateFn = fn; },
-    onFrame: (fn) => { frameFn = fn; },
+    onUpdate: (fn) => { updateFns.push(fn); },
+    onFrame: (fn) => { frameFns.push(fn); },
     sunThroughBlinds,
     skyDome,
     softLight,
     skyBackdrop,
     mirrorFloor,
     burst,
+    stream,
     sparks,
     dust,
     screen,

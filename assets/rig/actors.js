@@ -676,6 +676,8 @@ export function loadRigged(url, { scale = 1, clip = 0, onReady = null } = {}) {
   state.setTime = (t) => state.mixer?.setTime(t);
   return state;
 }
+// The same loader under its general name: any .glb or .gltf, a static prop as well as a rigged body.
+export const loadModel = loadRigged;
 
 // ---------- vehicles ----------
 function stationsLerp(table, x) {

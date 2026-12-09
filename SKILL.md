@@ -26,6 +26,8 @@ Always read: `references/materials.md`, `references/craft.md`, `references/sound
 
 **The subject is not in the kit? Model it.** The kit ships people, a cat, a dog, a fox, a car, a van and a bicycle. A whale, a robot, a dragon, a sneaker or a rocket is modeled for the film, in code: hard-edged things from Three.js primitives with `M.*` materials, soft and living things with `sculpt`, `createRig` and `fur`. `references/modeling.md` has the routes, a worked example and the turnaround check every new model gets before it is filmed. Do not tell the user a subject is unsupported, and do not swap it for one the kit has.
 
+**The kit is a starting stock, not a boundary.** Do not shrink the user's idea to what ships here. A landscape, a machine, weather, moving water, an imported model, a new effect or a new look is built for the film from open blocks (`terrain`, `instances`, `waterSurface`, `film.stream`, `loadModel`, your own shaders and materials): read `references/extending.md`. Before modeling, look in `<skill-dir>/kits/` for pieces earlier films left; after the film, offer to save anything reusable there. Say up front only what truly cannot be built (the list is at the end of that file).
+
 ## What the film requires
 
 If any one is missing, it looks like a "3D demo", not a film:
@@ -99,7 +101,7 @@ Point the `HYPERFRAMES_PYTHON` environment variable at this `python` executable.
 | `createFilm({canvas, width, height, fps, samples, bloom, environment, background})` | Render chain |
 | `film.setShots([...])` | Shot list; every `at` is a cut. A shot is `{at, pos: [p0, p1, ...], look: [p0, ...], lens, fstop, focus, roll, ease, shake}`: the camera travels through the `pos` points while aiming through the `look` points (one point each for a fixed shot). `lens` (mm), `focus` (m) and `roll` (degrees) take a number or `[from, to]`; `focus` defaults to the distance to the look point. `track: (t) => ({pos, look, lens, fstop, focus, roll})` replaces `pos` and `look` to follow a moving subject |
 | `film.setKeys([...])` | A single camera with no cuts |
-| `film.onUpdate(t => ...)` | Object and character motion. Called once per subframe |
+| `film.onUpdate(t => ...)` | Object and character motion. Called once per subframe. Every module may add its own; all of them run |
 | `film.onFrame(T => ...)` | Light, `look` and mode decisions. Once per frame |
 | `film.look` | `exposure`, `saturation`, `contrast`, `blackPoint`, `lift`, `shadowTint`, `midTint`, `highlightTint`, `flash`, `grain`, `vignette`, `aberration`, `fade`, `invert`, `bloom`, `stylize` |
 | `film.overhead({center, height})`, `film.turnaround({center, radius})` | Check views, removed before the render: straight down on the set; six views around a model |
@@ -110,6 +112,9 @@ Point the `HYPERFRAMES_PYTHON` environment variable at this `python` executable.
 | `createCharacter`, `walker`, `createCar`, `driver`, `createBicycle`, `rider`, `loadRigged` | People and vehicles (`references/motion.md`) |
 | `createQuadruped`, `prowler`, `quadGaitForSpeed`, `SPECIES` | Cats, dogs, foxes and animals built like them, with fur (`references/motion.md`) |
 | `sculpt`, `chain`, `createRig`, `fur` | Any soft or living subject: a skin from balls and limbs, a skeleton with IK, a coat (`references/modeling.md`) |
+| `terrain`, `instances`, `waterSurface`, `fbm2`, `noise2` (`world.js`) | Ground with relief, many copies of one thing, water that moves (`references/extending.md`) |
+| `film.stream({origin, area, count, life, velocity, ...})` | A steady flow of particles: rain, snow, embers, bubbles, a trail |
+| `loadModel(url, {scale, clip})` | An imported `.glb` or `.gltf`, static or rigged |
 | `speedProfile`, `groundPath`, `bounces`, `springTrack`, `track`, `noise1`, `rng`, `EASE` | Motion helpers |
 | `addCaptions(tl, el, LINES)` | Word-by-word captions |
 
