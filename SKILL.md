@@ -1,73 +1,80 @@
 ---
 name: 3d-animator
-description: Claude'a gerçek bir 3D animatörün kamera, ışık, kaplama, hareket ve ses bilgisini vererek Blender olmadan, her karesi kodla üretilen sinematik 3D film yaptırır (Three.js + HyperFrames, MP4 çıktısı). Yürüyen ve koşan insanlar, sürülen araçlar, fizikli objeler, gerçek ölçekli kaplamalar, ıslak zemin yansımaları ve gerçek kayıtlarla ses içerir. Kullanıcı 3D video, 3D animasyon, kısa film, reklam filmi, 3D explainer, sinematik sahne, ürün filmi, araba/insan/karakter animasyonu, "Blender'sız 3D", three.js videosu veya sosyal medya için 3D reel/short istediğinde, bu kelimeler geçmese bile sahnede gerçek derinlik, ışık ve hareket gerekiyorsa kullan. Use for any request to create a 3D animated film, with moving people, vehicles or objects, or a code-rendered cinematic scene. Gerçekçi insan gereken filmlerde sahneyi koddan kurup AI video araçlarına referans verir. Referanssız AI klibi üretme ve düz 2D motion graphics işleri için kullanma.
+description: Gives Claude a real 3D animator's knowledge of camera, light, materials, motion and sound to make cinematic 3D films without Blender, each frame rendered by code (Three.js + HyperFrames, MP4 output). Covers walking and running people, furred animals and creatures, driven vehicles, physics objects, any subject modeled in code, real-scale materials, wet-ground reflections and sound from real recordings. Use when asked for a 3D video, 3D animation, short film, commercial, 3D explainer, cinematic scene, product film, car/person/animal/character animation, "3D without Blender", three.js video or social media 3D reel/short, or, without these words, a scene needing real depth, light and motion. Turkish triggers include 3D animasyon, kısa film, reklam filmi, ürün filmi, araba/insan/hayvan/karakter animasyonu. For realistic people, builds the scene in code as a reference for AI video tools. Not for reference-free AI clip generation or flat 2D motion graphics.
 ---
 
-# 3D Animatör
+# 3D Animator
 
-"Havalı bir 3D video yap" istemi gri, düz ışıklı, kamerası kımıldamayan bir sahne üretir, çünkü model hiçbir sinema kararı almadan varsayılanlara düşer. Bu skill o kararları kodlamadan önce aldırır ve uygulayan altyapıyı verir.
+The prompt "make a cool 3D video" produces a gray, flat-lit scene with a camera that never moves, because the model falls back to defaults without making a single filmmaking decision. This skill has those decisions made before any code is written and provides the infrastructure that applies them.
 
-**Hedef:** İlk teslimde teknik hatası olmayan, birkaç revizeyle bitecek bir film. Kusursuzluk değil, revize edilebilir sağlam bir başlangıç. Bunu sağlayan şey altyapı değil, aşağıdaki sıradır; adım atlama.
+**Goal:** A film with no technical errors at first delivery that can be finished in a few revisions. Not perfection, but a solid starting point that can be revised. What achieves this is not the infrastructure but the sequence below; do not skip steps.
 
-Proje biçimi HyperFrames'tir. Kompozisyon kuralları için `hyperframes-core` geçerlidir.
+The project format is HyperFrames. For composition rules, `hyperframes-core` applies.
 
-## Hangi örnekten başlanır
+## Which example to start from
 
-| İstek | Başlangıç | Oku |
+| Request | Start from | Read |
 |---|---|---|
-| İnsan, araç, obje hareketi, aksiyon, hikâye | `assets/example-street-film/` | `references/motion.md` |
-| Dış sesle anlatım, kavram anlatımı, tanıtım | `assets/example-chip-film/` | `references/film-grammar.md` |
-| Her ikisi | Sokak filmini al, anlatım dilini ekle | İkisi de |
+| People, vehicle or object motion, action, story | `assets/example-street-film/` | `references/motion.md` |
+| Voiceover narration, concept explanation, promo | `assets/example-chip-film/` | `references/film-grammar.md` |
+| An animal, creature, mascot or any hero the kit does not ship | `assets/example-creature-film/` | `references/modeling.md`, `references/motion.md` |
+| A mix | Take the closest one and add what the others do | All that apply |
 
-Her zaman oku: `references/materials.md`, `references/craft.md`, `references/sound.md`.
+Always read: `references/materials.md`, `references/craft.md`, `references/sound.md`.
 
-**Yapıyı koru, içeriği konuya göre baştan yaz.** Örnekteki sokağı, topu veya çipi yeni işlere taşıma. Referans video verilirse tekniğini öğren, metnini ve kurgusunu kopyalama. `scene.js` bölümleri: set, oyuncular, koreografi, kamera, görünüm.
+**Keep the structure; rewrite the content from scratch for the subject.** Do not carry the example's street, ball, chip or cat into new work. If a reference video is provided, learn its technique; do not copy its script or its edit. Sections of `scene.js`: set, actors, choreography, camera, look.
 
-## Filmin şartları
+**The subject is not in the kit? Model it.** The kit ships people, a cat, a dog, a fox, a car, a van and a bicycle. A whale, a robot, a dragon, a sneaker or a rocket is modeled for the film, in code: hard-edged things from Three.js primitives with `M.*` materials, soft and living things with `sculpt`, `createRig` and `fur`. `references/modeling.md` has the routes, a worked example and the turnaround check every new model gets before it is filmed. Do not tell the user a subject is unsupported, and do not swap it for one the kit has.
 
-Biri eksikse "3D demo" gibi görünür, film gibi değil:
+## What the film requires
 
-1. **Gerçek ölçek:** 1 birim 1 metre. Lens bulanıklığı, gölge ve doku bununla doğru çıkar.
-2. **Dolu ve derin mekân:** Ön, orta, arka plan ve ötesi. En az 25 nesne. Kahraman parça parça modellenir.
-3. **Doğal ışık:** Motive edilmiş ana ışık + `skyDome`. Gölgesi olmayan nesne yüzer.
-4. **Doğru kaplama:** Her yüzey `M.*` veya aynı titizlikte. Hiçbir yüzey tek renk değil.
-5. **Bir hikâye ve neden:** Her hareketin nedeni var. Yaklaşık her 3 saniyede yeni bir olay.
-6. **Kamera yazarlığı:** Her planın tek işi var. Lens ve hareket bu işe göre.
-7. **Ses:** Gerçek kayıtlar, müzik, dış ses. Her ses görüntüde bir nedene bağlı.
+If any one is missing, it looks like a "3D demo", not a film:
 
-## Akış
+1. **Real scale:** 1 unit is 1 meter. Depth of field, shadows and textures come out right because of this.
+2. **A full, deep location:** Foreground, midground, background and beyond. At least 25 objects. The hero is modeled part by part. A location that is empty by nature (space, open sea, sky) still needs layers: something near, the hero, something far, and a horizon or a planet.
+3. **Natural light:** A motivated key light + `skyDome`. An object with no shadow floats.
+4. **Correct materials:** Every surface uses `M.*` or something made with the same care. No surface is a single color.
+5. **A story and a reason:** Every movement has a reason. A new event about every 3 seconds.
+6. **Camera authorship:** Every shot has one job. Lens and movement follow from that job.
+7. **Sound:** Real recordings, music, voiceover. Every sound is tied to a cause in the picture.
+
+## Workflow
 
 ### 1. Plan (`shot-plan.md`)
 
-Kod yazmadan önce: tek cümlelik mesaj, kahraman, mekân listesi, ışık fikri, palet, kaplama listesi ve plan tablosu.
+Before writing code: a one-sentence message, the hero, the location list, the lighting idea, the palette, the material list and the shot table.
 
-| Süre | Olay | Kamera (lens, hareket) | Ses | Altyazı |
+| Time | Event | Camera (lens, movement) | Sound | Caption |
 |---|---|---|---|---|
-| 9.1–10.2 | Top çocuğun elinden kayıyor | 46mm, alttan, f/3.2 | Kısa nefes | Nobody's watching the ball. |
+| 9.1–10.2 | The ball slips out of the child's hand | 46mm, from below, f/3.2 | Short breath | Nobody's watching the ball. |
 
-Format istenmediyse **16:9 1920×1080**. Dikey Reel için 1080×1920 kur ve kadrajları yeniden planla. Kullanıcı konuyu verdiyse onay bekleme, planı kısaca göster ve devam et. Bir karar filmi köklü değiştiriyorsa (format, dil, gerçekçi insan şartı) baştan sor.
+If no format is requested, use **16:9 1920×1080**. For a vertical Reel, set up 1080×1920 and replan the framing. If the user gave the subject, do not wait for approval; show the plan briefly and continue. If a decision changes the film fundamentally (format, language, a requirement for realistic people), ask up front.
 
-### 2. Projeyi kur
-
-```bash
-npx hyperframes init <ad> --resolution landscape --non-interactive
-```
-
-`assets/rig/` altındaki tüm dosyaları ve seçilen örneğin dosyalarını proje köküne kopyala.
-
-### 3. Ses, sonra görüntü
-
-Süreler konuşmadan gelir, kamera zamanları buna bağlıdır. Önce sesi kur.
+### 2. Set up the project
 
 ```bash
-node <skill-klasörü>/scripts/make-sfx.mjs assets/sfx <süre-sn>
+npx hyperframes init <name> --resolution landscape --non-interactive
+```
+
+Copy all files under `assets/rig/` and the files of the chosen example into the project root.
+
+### 3. Sound first, then picture
+
+Durations come from the speech, and camera timings depend on them. Build the sound first.
+
+```bash
+node <skill-dir>/scripts/make-sfx.mjs assets/sfx <duration-sec>
 ```
 
 ```bash
-node <skill-klasörü>/scripts/build-audio.mjs .
+node <skill-dir>/scripts/build-audio.mjs .
 ```
 
-Betik `voiceToMusicDb`, `overrun`, `voiceClash`, `overlap` ve miks seviyesini yazar. Hata koduyla biterse zamanları düzelt. Kaynak bulma, lisans ve miks için `references/sound.md`. Müzik bulunamıyorsa veya lisans uymuyorsa `scripts/make-music.mjs` koddan bir taban üretir. Sokak filminin kayıtları skill'de değildir, liste `assets/example-street-film/SOURCES.md` içinde. İlk kurulumda:
+The script writes `voiceToMusicDb`, `overrun`, `voiceClash`, `overlap` and the mix level. If it exits with an error code, fix the timings. For sourcing, licenses and the mix, see `references/sound.md`. If no music can be found or the license does not fit, `node <skill-dir>/scripts/make-music.mjs .` generates a bed from code.
+
+A film with no voiceover needs no Python: set `"lines": []` in `script.json` (the creature example does this). The street film's recordings are not in the skill; the list is in `assets/example-street-film/SOURCES.md`. Until they are downloaded, `build-audio.mjs` names every missing file and stops; `--skip-missing` mixes without them.
+
+Voiceover is generated locally with Kokoro. On first setup (Windows shown; on macOS and Linux use `python3.12 -m venv` and the `bin/python` inside it):
 
 ```bash
 py -3.12 -m venv "%USERPROFILE%\.cache\3d-animator-venv"
@@ -77,31 +84,35 @@ py -3.12 -m venv "%USERPROFILE%\.cache\3d-animator-venv"
 "%USERPROFILE%\.cache\3d-animator-venv\Scripts\python" -m pip install kokoro-onnx soundfile faster-whisper "av<16"
 ```
 
-`HYPERFRAMES_PYTHON` ortam değişkenini bu `python` dosyasına yönelt. Kokoro Türkçe bilmez: Türkçe için kullanıcının izniyle başka bir sağlayıcıdan ses üret, `voice/NN.wav` ve aynı metinle `voice/NN.txt` olarak koy. Betik bu ikiliyi yeniden üretmez.
+Point the `HYPERFRAMES_PYTHON` environment variable at this `python` executable. Kokoro speaks English and a few other languages, not Turkish: for a language it lacks, generate the voice with another provider, with the user's permission, and place it as `voice/NN.wav` with the same text as `voice/NN.txt`. The script does not regenerate this pair.
 
-### 4. Sahne
+### 4. Scene
 
-| Araç | İş |
+| Tool | Job |
 |---|---|
-| `createFilm({canvas, width, height, fps, samples, bloom, environment, background})` | Render zinciri |
-| `film.setShots([...])` | Çekim listesi; her `at` bir kesmedir. `track: (t) => ({pos, look, lens, fstop, focus, roll})` hareketli özneyi izler |
-| `film.setKeys([...])` | Kesmesiz tek kamera |
-| `film.onUpdate(t => ...)` | Nesne ve karakter hareketi. Alt kare başına çağrılır |
-| `film.onFrame(T => ...)` | Işık, `look`, mod kararları. Kare başına bir kez |
+| `createFilm({canvas, width, height, fps, samples, bloom, environment, background})` | Render chain |
+| `film.setShots([...])` | Shot list; every `at` is a cut. `track: (t) => ({pos, look, lens, fstop, focus, roll})` follows a moving subject |
+| `film.setKeys([...])` | A single camera with no cuts |
+| `film.onUpdate(t => ...)` | Object and character motion. Called once per subframe |
+| `film.onFrame(T => ...)` | Light, `look` and mode decisions. Once per frame |
 | `film.look` | `exposure`, `saturation`, `contrast`, `blackPoint`, `lift`, `shadowTint`, `midTint`, `highlightTint`, `flash`, `grain`, `vignette`, `aberration`, `fade`, `invert`, `bloom`, `stylize` |
-| `film.skyDome`, `film.softLight`, `film.skyBackdrop`, `film.bakeEnvironment` | Doğal ışık ve yansıma |
-| `film.mirrorFloor(mesh)` | Islak zemin ve su için gerçek yansıma |
-| `film.sunThroughBlinds`, `film.shaft`, `film.dust`, `film.burst`, `film.sparks`, `film.screen`, `film.wire` | Efekt ve detay |
-| `M.*`, `skinned`, `boxUV` | Kaplama (`references/materials.md`) |
-| `createCharacter`, `walker`, `createCar`, `driver`, `createBicycle`, `rider`, `loadRigged` | Oyuncular (`references/motion.md`) |
-| `speedProfile`, `groundPath`, `bounces`, `springTrack`, `track`, `noise1`, `rng`, `EASE` | Hareket yardımcıları |
-| `addCaptions(tl, el, LINES)` | Kelime kelime altyazı |
+| `film.skyDome`, `film.softLight`, `film.skyBackdrop`, `film.bakeEnvironment` | Natural light and reflections |
+| `film.mirrorFloor(mesh)` | Real reflections for wet ground and water |
+| `film.sunThroughBlinds`, `film.shaft`, `film.dust`, `film.burst`, `film.sparks`, `film.screen`, `film.wire` | Effects and detail |
+| `M.*`, `skinned`, `boxUV` | Materials (`references/materials.md`) |
+| `createCharacter`, `walker`, `createCar`, `driver`, `createBicycle`, `rider`, `loadRigged` | People and vehicles (`references/motion.md`) |
+| `createQuadruped`, `prowler`, `quadGaitForSpeed`, `SPECIES` | Cats, dogs, foxes and animals built like them, with fur (`references/motion.md`) |
+| `sculpt`, `chain`, `createRig`, `fur` | Any soft or living subject: a skin from balls and limbs, a skeleton with IK, a coat (`references/modeling.md`) |
+| `speedProfile`, `groundPath`, `bounces`, `springTrack`, `track`, `noise1`, `rng`, `EASE` | Motion helpers |
+| `addCaptions(tl, el, LINES)` | Word-by-word captions |
 
-**Değişmez kural:** Görünen her şey zamanın saf fonksiyonudur. `rotation.y += 0.01` yazma, `rotation.y = t * 0.6` yaz. Kareler rastgele sırayla ve birkaç kez istenir. `Date.now()`, `performance.now()`, `requestAnimationFrame` ve tohumsuz `Math.random` kullanma.
+**Hard rule:** Everything visible is a pure function of time. Do not write `rotation.y += 0.01`; write `rotation.y = t * 0.6`. Frames are requested in random order and more than once. Do not use `Date.now()`, `performance.now()`, `requestAnimationFrame` or unseeded `Math.random`.
 
-### 5. Görünüm testi
+### 5. Look test
 
-`SAMPLES = 4` yap ve filmin her vuruşundan kare al. 15 kareden az alma. `setTextureScale(SAMPLES < 16 ? 0.5 : 1)` test sürelerini çok kısaltır, çünkü her render işçisi tüm dokuları baştan üretir:
+A newly modeled hero gets a turnaround first, alone on a plain background (`references/modeling.md`).
+
+Set `SAMPLES = 4` and take a frame from every beat of the film. Take no fewer than 15 frames. `setTextureScale(SAMPLES < 16 ? 0.5 : 1)` shortens test times considerably, because every render worker generates all textures from scratch:
 
 ```bash
 npx hyperframes check
@@ -111,70 +122,72 @@ npx hyperframes check
 npx hyperframes snapshot --at <t1>,<t2>,... --timeout 240000
 ```
 
-Çakışma için `--angle top` kullan. `SAMPLES` 1–4'te gökyüzü ışığı ve odak yanıltır: gölgeler sert, odak noktalı görünür. Kaplama ve ışık kararını 16 ile ver.
+Use `--angle top` to check for collisions. At `SAMPLES` 1–4, sky light and focus are misleading: shadows look hard and out-of-focus areas break into dots. Make material and lighting decisions at 16.
 
-Kareleri aç ve bak. **Kaplama:** kabartma abartılı mı, sünme var mı, her yüzey dokulu mu? **Kadraj:** özne ve kafa kesiliyor mu, her planın işi okunuyor mu? **Işık:** yön, temas gölgesi, patlama. **Hareket:** ayak kayması, içinden geçme, havada duran nesne. **Yazı:** altyazı açık zeminde okunuyor mu?
+Open the frames and look at them. **Materials:** is the bump exaggerated, is there stretching, does every surface have texture? **Framing:** is the subject or a head cut off, does each shot's job read? **Light:** direction, contact shadow, blown-out highlights. **Motion:** foot sliding, objects passing through each other, objects hanging in the air. **Text:** are the captions legible on a light background?
 
-Referans video varsa aynı anları yan yana koy (`scripts/look-stats.mjs` sayısal ton karşılaştırması verir), referansın ayrıştırma yöntemi `references/film-grammar.md` içinde.
+If there is a reference video, put the same moments side by side (`scripts/look-stats.mjs` gives a numeric tone comparison); the method for breaking down the reference is in `references/film-grammar.md`.
 
-### 6. Taslak, tarama, düzeltme
+### 6. Draft, scan, fix
 
 ```bash
 npx hyperframes render --quality draft --output draft.mp4
 ```
 
 ```bash
-node <skill-klasörü>/scripts/qa-film.mjs draft.mp4 --script script.json --whisper <python> --earshot <python>
+node <skill-dir>/scripts/qa-film.mjs draft.mp4 --script script.json --whisper <python> --earshot <python>
 ```
 
-Tarayıcı kareleri `qa/sheet-*.jpg` olarak çıkarır (saniyede 4 kare) ve siyah kare, donma, tek karelik parlama, ses seviyesi, işitilmeyen kelime ve `earshot` karnesini raporlar. **Sayfaların hepsine tek tek bak.** Makine temiz dese bile hatalar orada görünür. Sonra her yakın planı tam boyutta aç (`references/materials.md`, kare kare kontrol): küçük sayfada temiz görünen kare tam boyda çoğu zaman temiz değildir. Bu filmde hataların çoğu ancak böyle göründü.
+`--whisper` and `--earshot` are optional; without them the speech check and the audio scorecard are skipped. The scanner extracts frames as `qa/sheet-*.jpg` (4 frames per second) and reports black frames, freezes, single-frame flashes, audio level, inaudible words and the `earshot` scorecard. **Look at every sheet, one by one.** Errors show up there even when the machine says the film is clean. Then open every close-up at full size (`references/materials.md`, "Frame-by-frame close-up check"): a frame that looks clean on the small sheet is often not clean at full size. In the example films, most of the errors only became visible this way.
 
-Tam kaliteye geçmeden her bulguyu kapat. Sadece bozuk bölümü yeniden render et:
+Close every finding before moving to full quality. Re-render only the broken section:
 
 ```bash
-npx hyperframes render --quality draft --start 18 --end 21 --output parca.mp4
+npx hyperframes render --quality draft --start 18 --end 21 --output part.mp4
 ```
 
 ### 7. Final
 
-`SAMPLES` 24–32. Sokak filmi ölçeği bir sahne RTX 4060'ta birkaç dakika sürer; özet satırında `software gpu` görünüyorsa çok daha uzun sürer, kullanıcıya baştan söyle.
+`SAMPLES` 24–32. A scene at the scale of the street film takes a few minutes on an RTX 4060; if the summary line shows `software gpu`, it takes much longer, so tell the user up front.
 
 ```bash
 npx hyperframes render --quality delivery --output final.mp4
 ```
 
-Son filmde taramayı tekrarla, çünkü düşük `SAMPLES` odak hatalarını gizler. `earshot` yoksa kurulumu için izin iste (yaklaşık 1–3 GB). PyPI'daki `earshot` başka bir pakettir; doğru kaynak `github.com/Leonxlnx/earshot`. Windows'ta sanal ortamı kısa bir yola kur, `torch` uzun yola takılır.
+Repeat the scan on the final film, because low `SAMPLES` hides focus errors. If `earshot` is not installed, ask for permission to install it (about 1–3 GB). The `earshot` on PyPI is a different package; the correct source is `github.com/Leonxlnx/earshot`. On Windows, create the virtual environment at a short path; `torch` fails on a long path.
 
-## Teslim
+## Delivery
 
-Şunları söyle: ne yaptın, neyi kontrol ettin, neyi kontrol edemedin ve hâlâ eksik olan ne. Kullanılan ses ve müzik kaynaklarını lisanslarıyla listele. Karne yüksek olsa bile `launch-grade` filmin güzel olduğu anlamına gelmez. Zevk ve dış sesin doğallığı kullanıcıya aittir.
+State the following: what you did, what you checked, what you could not check and what is still missing. List the sound and music sources used, with their licenses. Even when the scorecard is high, `launch-grade` does not mean the film looks good. Taste and the naturalness of the voiceover are for the user to judge.
 
-## Revize
+## Revisions
 
-Kullanıcı revize istediğinde:
+When the user asks for a revision:
 
-1. **Notu plana çevir:** Hangi planda, ne, nasıl görünmeli. Belirsizse en olası yorumu yap ve söyle, her not için soru sorma.
-2. **Doğru yeri değiştir:** Kaplama `M.*`, kamera `setShots`, zamanlama tek bir sabit (`BRAKE_T`), ton `film.look`, ses `script.json`. Sabite bağlı her şey birlikte kayar.
-3. **Sadece o bölümü render et:** `--start` ve `--end` ile. Sadece ses değiştiyse görüntüyü render etme (`references/sound.md`).
-4. **Parçayı önceki haliyle yan yana göster,** onaydan sonra tam render al.
-5. **Kalıcı dersi skill'e yaz:** Bir hata türü ikinci kez çıkarsa bu dosyaya veya ilgili referansa ekle.
+1. **Turn the note into a plan:** In which shot, what, and how it should look. If it is unclear, take the most likely interpretation and say so; do not ask a question for every note.
+2. **Change the right place:** Materials in `M.*`, camera in `setShots`, timing in a single constant (`BRAKE_T`), tone in `film.look`, sound in `script.json`. Everything tied to the constant shifts together.
+3. **Render only that section:** With `--start` and `--end`. If only the sound changed, do not render the picture (`references/sound.md`).
+4. **Show the section side by side with its previous version,** then do the full render after approval.
+5. **Write the lasting lesson into the skill:** If a type of error comes up a second time, add it to this file or to the relevant reference.
 
-## Gerçekçi insan: referans + AI video
+## Realistic people: reference + AI video
 
-Bu film AI video aracına referans olur, son görüntüyü o araç üretir. Kurulum henüz uçtan uca denenmedi; ilk kullanımda tek planla sına ve sonucu kullanıcıya göster.
+This film serves as a reference for an AI video tool, and that tool produces the final picture. The setup has not yet been tested end to end; on first use, test it with a single shot and show the result to the user.
 
-1. **Sadece blokaj kur:** Kadraj, kamera hareketi, kim nerede, ne zaman. Karakter ayrıntısına ve ince kaplamaya zaman harcama.
-2. **Her planı ayrı ver:** AI araçları kısa kliplerde daha tutarlıdır. `--start` ve `--end` ile plan plan render al. Altyazıyı kapat; grain, aberration ve vignette değerlerini sıfırla. Araç yazıları ve efektleri gerçek görüntü sanır.
-3. **Görünümü sabitle:** Önce planın ilk karesini gerçekçi bir görsele çevir. Karakter ve mekân referanslarını bütün planlarda aynı tut, onay aldıktan sonra videoya geç.
-4. **Maliyeti önceden söyle:** Hangi aracı, kaç plan için kullanacağını ve tahmini krediyi belirt, onay al. Bağlı araçlara o an bak; önceden var sayma.
-5. **Kontrol et:** Tam boy kareler ve kesme yerleri: yüz, el, plaka ve tabela yazısı, plandan plana kıyafet değişimi. Hareket koreografiden uzaklaşırsa dönüşüm gücünü düşür.
-6. **Sesi burada bitir:** Ses ve altyazı `script.json` ile bu hatta kalır. Çıkan kliplerin süresini kontrol et, kaydıysa ses zamanlarını yeni süreye uyarla.
+1. **Build blocking only:** Framing, camera movement, who is where, and when. Do not spend time on character detail or fine materials.
+2. **Hand over each shot separately:** AI tools are more consistent on short clips. Render shot by shot with `--start` and `--end`. Turn captions off; set grain, aberration and vignette to zero. The tool takes text and effects for real picture content.
+3. **Lock the look:** First convert the shot's first frame into a realistic image. Keep the character and location references the same across all shots, and move on to video only after approval.
+4. **State the cost in advance:** Say which tool you will use, for how many shots, and the estimated credits, and get approval. Check the connected tools at that moment; do not assume in advance that they exist.
+5. **Check:** Full-size frames and cut points: faces, hands, license plate and sign text, clothing changes from shot to shot. If the motion drifts from the choreography, lower the transformation strength.
+6. **Finish the sound here:** Sound and captions stay in this pipeline with `script.json`. Check the duration of the clips that come back; if it has shifted, adapt the sound timings to the new duration.
 
-## Sınırlar
+## Limits
 
-Başta söyle, sonda değil:
+State these at the start, not at the end:
 
-- **İnsanlar stilize:** Animasyon filmi kalitesinde. Fotoğraf gerçekçiliği, yüz oyunculuğu veya konuşan ağız yok. Yakın planda sırıtır. Gerçekçi insan gerekiyorsa aşağıdaki referans yolunu kullan; insansız filmlerde kahramanı nesne veya araç yap, insanı uzakta tut.
-- **Fizik sanat yönetimlidir:** Hikâyeye göre yazılır, gerçek simülasyon değildir. Kumaş, saç, akışkan simülasyonu yok; su parçacıklarla taklit edilir.
-- **Sentetik ses kodla üretilirse sentetik duyulur.** Gerçek kayıt izin ister.
-- **Türkçe dış ses** dışarıdan ses gerektirir.
+- **People are stylized:** Animated-film quality. No photorealism, facial acting or talking mouths. It shows in close-ups. If realistic people are needed, use the "Realistic people" path above; in films without people, make the hero an object, a vehicle or an animal and keep people in the distance.
+- **Animals and creatures are stylized too:** An animated short, not a nature documentary. Fur is short and dense; there is no long hair, mane, feather or cloth simulation. Four-legged animals walk and trot; there is no gallop, so keep runs short or cut away. Faces blink and look around but do not act or speak.
+- **Anything modeled in code has a detail ceiling:** Shapes are built from primitives and soft parts, so a subject reads by its silhouette, proportions and materials, not by fine sculpted detail. For a specific real design or a likeness, ask the user for a rigged GLB (`loadRigged`).
+- **Physics is art-directed:** It is written to fit the story; it is not a real simulation. No cloth, hair or fluid simulation; water is imitated with particles.
+- **Synthetic sound generated in code sounds synthetic.** Real recordings require permission.
+- **Voiceover in a language Kokoro lacks** (Turkish among them) requires voice from an external source.

@@ -717,7 +717,10 @@ function loftBody(table, xFrom, xTo, { nx = 150, nr = 72, power = 4, tumble = 0,
   const uv = [];
   const idx = [];
   const moves = [];
-  const dropped = new Set();
+  const slid = new Map();
+  const landed = new Map();
+  const core = new Set();
+  const DEG = 180 / Math.PI;
   for (let i = 0; i <= nx; i++) {
     const x = lerp(xFrom, xTo, i / nx);
     const [, yb, yt, w] = stationsLerp(table, x);
@@ -735,17 +738,28 @@ function loftBody(table, xFrom, xTo, { nx = 150, nr = 72, power = 4, tumble = 0,
       if (tumble) z *= lerp(1, 1 - tumble, Math.max(0, (y - yb) / (yt - yb)));
       // Wheel openings: vertices inside the arch slide out to its edge. This happens after the
       // normals are worked out, so the panel keeps its smooth shading right up to the opening.
-      for (const arch of arches) {
-        if (Math.abs(z) > w * 0.55) {
-          const dx = x - arch.x;
-          const dy = y - arch.y;
-          const d = Math.hypot(dx, dy);
-          if (d < arch.r && d > 1e-4) {
-            const toY = arch.y + (dy / d) * arch.r;
-            // Pushed below the sill, the panel would hang round the tyre as a painted skirt.
-            if (toY < yb) dropped.add(pos.length / 3);
-            else moves.push([pos.length / 3, arch.x + (dx / d) * arch.r, toY, y, Math.sign(z)]);
-          }
+      for (const [k, arch] of arches.entries()) {
+        const dx = x - arch.x;
+        const dy = y - arch.y;
+        const d = Math.hypot(dx, dy);
+        if (d >= arch.r || d <= 1e-4) continue;
+        const v = pos.length / 3;
+        if (Math.abs(z) <= w * 0.55) {
+          core.add(v);
+          continue;
+        }
+        if (dy < 0) {
+          // Below the hub the panel slides sideways to the arch at its own height. Pushed down the
+          // arch instead, it hangs round the tyre as a ragged painted skirt.
+          const side = dx < 0 ? -1 : 1;
+          const ex = side * Math.sqrt(arch.r * arch.r - dy * dy);
+          const ang = Math.atan2(dy, ex) * DEG;
+          slid.set(v, side * (k + 1));
+          landed.set(v, ang < -90 ? ang + 360 : ang);
+          moves.push([v, arch.x + ex, y, y, Math.sign(z)]);
+        } else {
+          landed.set(v, Math.atan2(dy, dx) * DEG);
+          moves.push([v, arch.x + (dx / d) * arch.r, arch.y + (dy / d) * arch.r, y, Math.sign(z)]);
         }
       }
       pos.push(x, y, z);
@@ -759,7 +773,14 @@ function loftBody(table, xFrom, xTo, { nx = 150, nr = 72, power = 4, tumble = 0,
       const b = a + 1;
       const c = a + wrap;
       const d = c + 1;
-      if (dropped.has(a) || dropped.has(b) || dropped.has(c) || dropped.has(d)) continue;
+      const quad = [a, b, c, d];
+      const edge = quad.filter((v) => slid.has(v));
+      if (edge.length) {
+        // Collapsed onto the arch, spanning the opening, or reaching back across it.
+        if (edge.length === 4 || edge.some((v) => slid.get(v) !== slid.get(edge[0]))) continue;
+        if (quad.some((v) => core.has(v))) continue;
+        if (quad.some((v) => !slid.has(v) && landed.has(v) && edge.some((e) => Math.abs(landed.get(v) - landed.get(e)) > 20))) continue;
+      }
       idx.push(a, c, b, b, c, d);
     }
   }
@@ -847,7 +868,9 @@ export function createCar({ type = "sedan", color = 0xd9a400, taxi = false, driv
   under.castShadow = true;
   bodyPivot.add(under);
   // A flat undertray: from a low camera the underside of the shell would catch the sky.
-  const tray = new THREE.Mesh(new THREE.BoxGeometry((len - table[0][0]) * 0.985, 0.02, 1.78), new THREE.MeshStandardMaterial({ color: 0x040404, roughness: 1, envMapIntensity: 0 }));
+  // Kept inside the narrowing nose and tail: a full-size slab sticks out beside them as a black board.
+  const tray = new THREE.Mesh(new THREE.BoxGeometry((len - table[0][0]) * 0.855, 0.02, 1.6), new THREE.MeshStandardMaterial({ color: 0x040404, roughness: 1, envMapIntensity: 0 }));
+  tray.name = "undertray";
   tray.position.set((len + table[0][0]) / 2, 0.205, 0);
   bodyPivot.add(tray);
   for (const x of axles) {
@@ -857,13 +880,6 @@ export function createCar({ type = "sedan", color = 0xd9a400, taxi = false, driv
       well.rotation.x = Math.PI / 2;
       well.position.set(x, R + 0.01, z);
       bodyPivot.add(well);
-    }
-    // A thin rubber lip finishes the opening, as on a real car.
-    for (const z of [0.905, -0.905]) {
-      const lip = shadowed(new THREE.Mesh(new THREE.TorusGeometry(R + 0.073, 0.012, 8, 40, Math.PI * 1.08), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.65 })));
-      lip.position.set(x, R + 0.01, z);
-      lip.rotation.z = -0.04 * Math.PI;
-      bodyPivot.add(lip);
     }
   }
 

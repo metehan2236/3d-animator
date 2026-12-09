@@ -1,30 +1,30 @@
-# Ses
+# Sound
 
-Gerçek kayıt en büyük farkı yaratır. Ölçümde kodla üretilen seslerin `p_real` değeri 0.5–0.6 kalırken gerçek kayıtlar 0.87–0.99 çıktı.
+Real recordings make the biggest difference. In measurement, code-generated sounds stayed at a `p_real` of 0.5–0.6, while real recordings came out at 0.87–0.99.
 
-## Kaynak bulma
+## Finding sources
 
-Kullanıcıdan indirme izni al. Dosya adı, kaynak ve yaklaşık boyutu söyle.
+Get the user's permission to download. State the file name, the source and the approximate size.
 
-1. **Kod yedek:** `make-sfx.mjs` ve `make-music.mjs` hiçbir şey indirmeden çalışır. İzin yoksa veya internet yoksa onları kullan ve sınırını söyle.
-2. **Efekt ve ambiyans:** Freesound, yalnızca CC0 filtresiyle:
-   `https://freesound.org/search/?q=<arama>&f=license%3A%22Creative+Commons+0%22&s=Rating+%28highest+first%29`
-   Sonuçlar arasında birkaç saniye bekle, site hızlı istekleri reddeder.
-3. **Lisansı dosyanın kendi sayfasından doğrula:** `https://freesound.org/s/<id>/` içinde `creativecommons.org/publicdomain/zero` olmalı. Sayfadaki `-hq.ogg` veya `-hq.mp3` önizlemesini indir. Filtreye güvenip geçme.
-4. **Müzik:** Mixkit (`https://assets.mixkit.co/music/<id>/<id>.mp3`). Stock Music Free License sosyal medya, reklam ve YouTube için serbest, atıf istemez. TV, radyo, video oyunu, CD/DVD, müzik olarak yeniden yayın ve hak yönetimi sistemine kayıt yasak. Lisans değişebilir, her projede `https://mixkit.co/license/` üstünden oku ve kullanıcıya söyle.
-5. **Kayıt defteri:** Her dosya için kaynak, sahip, lisans ve sayfa adresini `assets/raw/sources.json` içine yaz, teslimde listeyi ver.
+1. **Code fallback:** `make-sfx.mjs` and `make-music.mjs` run without downloading anything. If there is no permission or no internet, use them and state their limits.
+2. **Effects and ambience:** Freesound, with the CC0 filter only:
+   `https://freesound.org/search/?q=<query>&f=license%3A%22Creative+Commons+0%22&s=Rating+%28highest+first%29`
+   Wait a few seconds between results; the site rejects rapid requests.
+3. **Verify the license on the file's own page:** `https://freesound.org/s/<id>/` must contain `creativecommons.org/publicdomain/zero`. Download the `-hq.ogg` or `-hq.mp3` preview on the page. Do not just trust the filter and move on.
+4. **Music:** Mixkit (`https://assets.mixkit.co/music/<id>/<id>.mp3`). The Stock Music Free License is free for social media, advertising and YouTube, and does not require attribution. TV, radio, video games, CD/DVD, re-release as music and registration in a rights-management system are prohibited. The license can change; read it at `https://mixkit.co/license/` for every project and tell the user.
+5. **Source log:** For every file, write the source, owner, license and page URL into `assets/raw/sources.json`, and hand over the list at delivery.
 
-## Doğru anı bulmak
+## Finding the right moment
 
-Kayıtların çoğu uzun ve başında boşluk vardır. `earshot` kuruluysa:
+Most recordings are long and have dead air at the start. If `earshot` is installed:
 
 ```python
 from earshot import api
-api.find("run.mp3", "fast footsteps running", top=3)      # start, end ve kalite
+api.find("run.mp3", "fast footsteps running", top=3)      # start, end and quality
 api.realness("run.mp3")
 ```
 
-`z` 3'ün üstü güçlü eşleşmedir. "no match" çıkan parçayı kullanma. Kullanılan ana göre `trim` ver.
+A `z` above 3 is a strong match. Do not use a clip that comes back as "no match". Set `trim` according to the moment used.
 
 ## `script.json`
 
@@ -36,22 +36,22 @@ api.realness("run.mp3")
 }
 ```
 
-- `beds`: Sürekli zemin. Sessizlik kesintisi yerine gerçek ortam sesi.
-- `silence`: Müziği tamamen keser. Filmin en sessiz anı en büyük etkiyi yapar.
-- `rate`: Sesi tizleştirir veya kalınlaştırır. Küçük top için büyük top kaydını 1.1–1.2 ile hızlandır.
-- `pan`: −1 sol, 1 sağ. Görüntüdeki konuma uysun.
+- `beds`: Continuous bed. Real ambient sound instead of a gap of silence.
+- `silence`: Cuts the music completely. The quietest moment of the film has the biggest impact.
+- `rate`: Raises or lowers the pitch of the sound. For a small ball, speed up a large-ball recording by 1.1–1.2.
+- `pan`: −1 left, 1 right. It should match the position in the image.
 
-## Yerleştirme
+## Placement
 
-- Her ses görüntüdeki bir nedenden gelsin ve aynı kareye otursun. Top temas zamanlarını koddan al.
-- Vuruş sonrası sessizlik bırak. Fren anında müziği kes, ortam sesi kalsın.
-- Her efekt her kesmeye gerekmez. Fazla vuruş ucuz duyulur.
-- Dış ses müzikten en az 9 dB yukarıda olsun (`voiceToMusicDb`).
-- Tüm miks −14 LUFS, true peak −1 dBTP altına otomatik çekilir.
+- Every sound should come from a cause in the image and sit on the same frame. Take the ball contact times from the code.
+- Leave silence after the hit. At the moment of braking, cut the music and let the ambient sound stay.
+- Not every cut needs an effect. Too many hits sound cheap.
+- The voiceover should be at least 9 dB above the music (`voiceToMusicDb`).
+- The whole mix is automatically brought to −14 LUFS and below −1 dBTP true peak.
 
-## Revizede sadece ses değiştiyse
+## If only the sound changed in a revision
 
-Görüntüyü yeniden render etme:
+Do not re-render the image:
 
 ```bash
 ffmpeg -y -i final.mp4 -i assets/soundtrack.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -shortest final-mix.mp4

@@ -1,27 +1,27 @@
-# Sokak filmi ses kaynakları
+# Street film sound sources
 
-Kayıtlar skill'in içinde değil. Lisansları dağıtıma değil kullanıma odaklı olduğu için filmi yeniden kuracak kişi her dosyayı kendisi indirir ve lisansını kendi sayfasında tekrar kontrol eder. İndirilen dosyalar `script.json` içindeki `raw/` yollarına gider.
+The recordings are not inside the skill. Because their licenses focus on use rather than distribution, whoever rebuilds the film downloads each file themselves and checks its license again on its own page. Downloaded files go to the `raw/` paths in `script.json`.
 
-Hepsi Freesound'da CC0 olarak işaretliydi (2026-11-06'da sayfa sayfa kontrol edildi).
+All of them were marked CC0 on Freesound (checked page by page on 2026-11-06).
 
-| Dosya | Freesound no | Yükleyen | Kullanım |
+| File | Freesound ID | Uploader | Use |
 |---|---|---|---|
-| city | 812102 | sounds_from_palestine | Şehir ambiyansı |
-| pass1 | 176215 | sengjinn | Geçen araç |
-| pass2 | 455663 | kyles | Geçen araç |
-| skid | 426021 | HoBoTrails | Fren |
-| skid2 | 76806 | audible-edge | Fren, ikinci katman |
-| walk | 640531 | gokalp_gonen | Yürüyüş adımları |
-| run | 462975 | primisteka | Koşu adımları |
-| bike | 618366 | tferrino | Bisiklet |
-| bell | 546371 | PanosA | Bisiklet zili |
-| ball1 | 396309 | cribbler | Top sekmesi |
-| ball2 | 716925 | vhschool2019 | Top sekmesi |
-| splash | 841834 | Robo9418 | Su birikintisi |
-| splash2 | 737233 | qubodup | Su birikintisi |
-| flap | 689998 | Kinoton | Kanat çırpışı |
-| flock | 616623 | TRP | Kuş sürüsü |
+| city | 812102 | sounds_from_palestine | City ambience |
+| pass1 | 176215 | sengjinn | Passing vehicle |
+| pass2 | 455663 | kyles | Passing vehicle |
+| skid | 426021 | HoBoTrails | Braking |
+| skid2 | 76806 | audible-edge | Braking, second layer |
+| walk | 640531 | gokalp_gonen | Walking footsteps |
+| run | 462975 | primisteka | Running footsteps |
+| bike | 618366 | tferrino | Bicycle |
+| bell | 546371 | PanosA | Bicycle bell |
+| ball1 | 396309 | cribbler | Ball bounce |
+| ball2 | 716925 | vhschool2019 | Ball bounce |
+| splash | 841834 | Robo9418 | Puddle |
+| splash2 | 737233 | qubodup | Puddle |
+| flap | 689998 | Kinoton | Wing flap |
+| flock | 616623 | TRP | Flock of birds |
 
-Müzik: Mixkit no 876, "Like a Loop Machine", Michael Ramir C. Mixkit lisansı sosyal medya, reklam, podcast, YouTube ve eğitim kullanımına izin verir. CD/DVD, TV/radyo, video oyunu, remiks, tek başına müzik olarak yayın ve hak yönetimi sistemlerine kayıt izinli değildir. Kullanım amacı bunların dışındaysa başka bir parça seç veya `scripts/make-music.mjs` ile kendin üret.
+Music: Mixkit no. 876, "Like a Loop Machine", Michael Ramir C. The Mixkit license permits use in social media, advertising, podcasts, YouTube and education. CD/DVD, TV/radio, video games, remixes, release as standalone music and registration in rights management systems are not permitted. If your intended use falls outside the permitted ones, choose another track or generate your own with `scripts/make-music.mjs`.
 
-Dış ses: Kokoro TTS (`hyperframes tts`), yerel üretim.
+Voiceover: Kokoro TTS (`hyperframes tts`), generated locally.

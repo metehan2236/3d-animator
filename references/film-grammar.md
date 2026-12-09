@@ -1,116 +1,116 @@
-# Film Dili
+# Film Grammar
 
-Bu dil, 29 saniyelik "Blender'sız 3D" tarzı bir kısa filmin kare kare ve ses ses ayrıştırılmasından çıkarıldı. Yöntem gözleme dayanır, o filmin nasıl üretildiği bilinmiyor. Yapıyı yeni konulara uyarla, sahneyi ve metni kopyalama.
+This grammar was derived by breaking down a 29-second short film in the "3D without Blender" style, frame by frame and sound by sound. The method rests on observation; how that film was produced is not known. Adapt the structure to new subjects; do not copy the scene or the text.
 
-## Referans video nasıl ayrıştırılır
+## How to break down a reference video
 
-Bir MP4 sıkıştırılmış piksel ve ses taşır, kod ya da sahne verisi taşımaz. Bu yüzden tersine mühendislik araçlarıyla değil, gözlem ve ölçümle çözülür:
+An MP4 carries compressed pixels and audio; it does not carry code or scene data. So it is worked out by observation and measurement, not with reverse-engineering tools:
 
-1. **Kare kağıdı:** Yarım saniyede bir kare çıkar, tümüne bak (`fps=2`, `tile`). Tek kareden yola çıkma.
-2. **Yakın kareler:** Geniş planları ve yakın planları en yüksek çözünürlükte aç.
-3. **Envanter:** Görünen her nesneyi ve parçasını listele. Referansla kendi sahneni iki sütunlu tabloda karşılaştır, eksikleri işaretle.
-4. **Ses:** Spektrogram çıkar (`showspectrumpic`), konuşma ve efekt ritmine bak. Transkripti zaman damgasıyla al.
-5. **Işığı oku:** Hangi yüzey hangi ışığı alıyor? Tek ışık gibi görünen şey çoğu zaman ayrı işleri olan birkaç ışıktır.
-6. **Ölç ve kıyasla:** `look-stats.mjs` ile tonları ölç, aynı anları yan yana koy, en büyük farkı düzelt, tekrar et.
+1. **Contact sheet:** Extract a frame every half second and look at all of them (`fps=2`, `tile`). Do not work from a single frame.
+2. **Frames up close:** Open the wide shots and the close-ups at the highest resolution.
+3. **Inventory:** List every visible object and its parts. Compare the reference with your own scene in a two-column table and mark what is missing.
+4. **Sound:** Produce a spectrogram (`showspectrumpic`) and look at the rhythm of the speech and the effects. Get the transcript with timestamps.
+5. **Read the light:** Which surface receives which light? What looks like a single light is often several lights with separate jobs.
+6. **Measure and compare:** Measure the tones with `look-stats.mjs`, put the same moments side by side, fix the biggest difference, repeat.
 
-## Örnek sahneyi konuya uyarlama
+## Adapting the example scene to a subject
 
-Yapı ve teknikler taşınır, nesneler taşınmaz. Çip filmi testinde şunlar öne çıktı:
+Structure and techniques carry over; objects do not. In the chip film test, these points stood out:
 
-- **Ölçeği konu belirler:** Makro nesne gerçek ölçekte kurulursa odak bulanıklığı kendiliğinden makro görünür. Ama `fstop`, `shake`, nokta boyutu ve balon boyutu da aynı ölçeğe inmelidir. Santimetre ölçeğinde `fstop` 7–16, `shake` 0.0002 başlangıç noktasıdır.
-- **Ölçek değişimini flaşla gizle:** Bir dünyadan diğerine (kartın üstü, çipin içi) savruluş ve pozlama patlamasıyla geç. Sonraki karede kamerayı yeni dünyaya taşı.
-- **Mekânın kendi mantığını kullan:** "Oda" her konuda oda değildir. Çipin içinde pencere yerine metal katmanlar ve kolonlar derinliği verir, ışığı veri akışı taşır.
-- **Düz kutu yasağı burada da geçerli:** Blokların duvarına baskılı devre, yollara ışık akışı. Tekrar eden nesnede ayrıntı dokudan gelir.
-- **Hikâye iskeleti aynı kalır:** Kanca, kalabalık, sıradan görünüm, dönüşüm, açıklama, etiketler, tel kafes, rozet. Kelimeler ve nesneler konuya göre değişir.
+- **The subject sets the scale:** If a macro object is built at real scale, the focus blur looks macro on its own. But `fstop`, `shake`, point size and bubble size must also come down to the same scale. At centimeter scale, `fstop` 7–16 and `shake` 0.0002 are the starting point.
+- **Hide the scale change with a flash:** Go from one world to another (the top of the board, the inside of the chip) with a whip and an exposure burst. On the next frame, move the camera to the new world.
+- **Use the space's own logic:** The "room" is not a room for every subject. Inside the chip, metal layers and columns give the depth instead of a window, and the data flow carries the light.
+- **The ban on flat boxes applies here too:** Printed circuitry on the walls of the blocks, light flow along the traces. On a repeating object, detail comes from texture.
+- **The story skeleton stays the same:** Hook, crowd, ordinary look, transformation, explanation, labels, wireframe, badge. The words and objects change with the subject.
 
-## Yapı
+## Structure
 
-Tek cümlede: merak uyandır, sıradan sonucu göster, dönüşümü yaşat, nedenini açıkla, kapat.
+In one sentence: raise curiosity, show the ordinary result, let the viewer experience the transformation, explain why, close.
 
-| Süre | Vuruş | İzleyicinin aklından geçen | Teknik |
+| Time | Beat | What goes through the viewer's mind | Technique |
 |---|---|---|---|
-| %0–10 | **Kanca:** Alçak açıdan süzülüş, ışık hüzmesi, mekân belirir | "Bu ne?" | Geniş lens, görünür hüzme |
-| %10–20 | **İddia:** Kahramana yaklaşma, ekranda iddia | "Gerçekten mi?" | Silüet flaşı, ekranda yazı ve üstü çizilme |
-| %20–25 | **Sosyal kanıt:** Yüzen balonlar, öğeler havada açılıyor | "Herkes soruyor" | 3D düzlemler, pop efekti, alan derinliği |
-| %25–32 | **Sıradan girdi:** Ekrana dalış, tembel istem yazılıyor | "Ben de böyle yazıyorum" | Ekran kadrajı doldurur, tuş sesleri |
-| %32–40 | **Sıradan sonuç:** Gri, düz sahne | "Evet, bu çıkıyor" | Tüm sinema ayarları kapalı |
-| %40–45 | **Espri ve geçiş:** Yakın plan bir ayrıntı | Gülümseme | Savruluş, kameraya yatış |
-| %45–55 | **Dönüşüm:** Aynı mekân, tam görüntü | "Vay" | Pozlama patlaması, darbe sesi, en geniş plan |
-| %55–63 | **Sebep:** Sırrın nesnesi yakın planda | "Neymiş?" | Alçak geçiş, odak nesnede |
-| %63–75 | **Açıklama:** Ekranda ilerleme, seviye atlama | "Anladım" | Çubuk dolar, onay işaretleri, rozet + darbe |
-| %75–88 | **Bileşenler:** Kelimeler sahnede belirir | "Bu kadar şey varmış" | REC vizörü, krom etiketler, ses halkaları |
-| %88–93 | **Perde arkası:** Tel kafes bandı | "Kod olduğu doğruymuş" | `film.wire` |
-| %93–100 | **Kapanış:** Rozet, çağrı | Eylem | Son savruluş, pop + darbe, karartma |
+| 0–10% | **Hook:** Low-angle glide, light shaft, the space appears | "What is this?" | Wide lens, visible shaft |
+| 10–20% | **Claim:** Move in on the hero, claim on screen | "Really?" | Silhouette flash, on-screen text and strikethrough |
+| 20–25% | **Social proof:** Floating bubbles, elements opening in mid-air | "Everyone is asking" | 3D planes, pop effect, depth of field |
+| 25–32% | **Ordinary input:** Dive into the screen, a lazy prompt is typed | "That is how I write too" | Screen fills the frame, key sounds |
+| 32–40% | **Ordinary result:** Gray, flat scene | "Yes, this is what comes out" | All cinema settings off |
+| 40–45% | **Joke and transition:** A detail in close-up | A smile | Whip, camera roll |
+| 45–55% | **Transformation:** Same space, full image | "Wow" | Exposure burst, impact sound, widest shot |
+| 55–63% | **Cause:** The object behind the secret, in close-up | "What is it?" | Low pass, focus on the object |
+| 63–75% | **Explanation:** Progress on screen, level-up | "Got it" | Bar fills, check marks, badge + impact |
+| 75–88% | **Components:** Words appear in the scene | "So there is this much to it" | REC viewfinder, chrome labels, sound rings |
+| 88–93% | **Behind the scenes:** Wireframe band | "So it really is code" | `film.wire` |
+| 93–100% | **Close:** Badge, call to action | Action | Final whip, pop + impact, fade to black |
 
-Süre değişirse oranları koru. 15 saniyelik bir filmde sosyal kanıtı ve perde arkasını çıkar.
+If the duration changes, keep the proportions. In a 15-second film, drop the social proof and the behind-the-scenes.
 
-## Kamera
+## Camera
 
-- **Sert kesme kullanma.** Geçişler savruluş, ekrana dalış veya bir nesnenin yanından geçiştir.
-- **Hareket ve duruş dönüşümlü olsun.** Uzun süzülüş (2–3 sn) → 0.4 sn savruluş → neredeyse duran kısa bekleyiş (1–2 sn) → tekrar.
-- **Savruluş:** 0.35–0.5 sn, `inOutQuint`. Hareket bulanıklığı kesmenin yerini alır.
-- **Her planda biraz yol** al, en sakin anda bile. Yatış (`roll`) yakın planlarda 4–8°, geniş planlarda 1–2°.
-- **Ekrana dalış:** Lens değişmez, kamera ekrana doğru gider. Ekran kadrajı tamamen doldurmasın, kenarda çerçeveyi veya üst barı bırak.
-- **Lens hesabı:** 16:9'da 40mm lensle görüş genişliği uzaklığın 0.875 katı, yüksekliği 0.49 katıdır. Nesneyi kadraja oturtmak için önce bunu hesapla.
+- **Do not use hard cuts.** Transitions are a whip, a dive into the screen, or a pass alongside an object.
+- **Alternate movement and stillness.** Long glide (2–3 s) → 0.4 s whip → short, nearly still hold (1–2 s) → repeat.
+- **Whip:** 0.35–0.5 s, `inOutQuint`. Motion blur takes the place of the cut.
+- **Some travel in every shot**, even at the calmest moment. Roll (`roll`) is 4–8° in close-ups, 1–2° in wide shots.
+- **Dive into the screen:** The lens does not change; the camera moves toward the screen. The screen should not fill the frame completely; leave the bezel or the top bar at the edge.
+- **Lens math:** In 16:9 with a 40mm lens, the field width is 0.875 times the distance and the height is 0.49 times. Calculate this first to fit the object in the frame.
 
-## Mekân
+## Space
 
-Kahraman gözün döndüğü yerdir, ama kaliteyi çevresi anlatır.
+The hero is where the eye goes, but its surroundings are what convey quality.
 
-Derinlik katmanlarla gelir, her geniş planda dört katman olmalı:
+Depth comes from layers; every wide shot should have four layers:
 
-- **Ön plan:** Kameraya yakın koyu nesneler: kitaplık, perde. Çoğu karanlıkta kalır, kadrajı çerçeveler.
-- **Orta plan:** Kahraman ve masa. Masanın altı da görünür: çekmece, çöp kutusu, kablo.
-- **Arka plan:** Duvar rafı ve üstündeki eşyalar, klasörler, kalemlik. Gölgeleri duvarda blok oluşturur.
-- **Dış mekân:** Pencereden görünen gökyüzü ve bina silüetleri, stor perde, denizlik.
-- **Kameranın konumu:** Kahramanı küçük tut, odayı görmek için geri çekil. Kahraman kadrajın yaklaşık %15'i olabilir.
-- **Kahramanın parçaları:** Yakın plana girecek nesneyi gerçek parçalarıyla kur: sürücü yuvaları, ayak, havalandırma, ekran çerçevesi, gerçek tuş düzeni, iki renk tuş.
-- **Masa üstü:** Kahraman + 6–10 küçük nesne. Her biri bir kez hikâyede kullanılabilir.
-- Sonradan yakın plana alınacak nesneleri (telefon, disket) en baştan yerleştir ve ayrıntılandır.
-- Ekran her zaman canlı olmalı, hiçbir an boş kalmamalı. Hikâye ekranın içinden de ilerler.
+- **Foreground:** Dark objects close to the camera: a bookshelf, a curtain. Most of it stays in darkness and frames the shot.
+- **Midground:** The hero and the desk. The space under the desk is visible too: a drawer, a trash can, a cable.
+- **Background:** The wall shelf and the things on it, folders, a pen holder. Their shadows form blocks on the wall.
+- **Exterior:** The sky and building silhouettes seen through the window, a roller blind, a windowsill.
+- **Camera position:** Keep the hero small; pull back to see the room. The hero can be about 15% of the frame.
+- **The hero's parts:** Build an object that will go into close-up with its real parts: drive bays, feet, vents, screen bezel, a real key layout, two key colors.
+- **Desk surface:** The hero + 6–10 small objects. Each one can be used once in the story.
+- Objects that will later be taken into close-up (phone, floppy disk) should be placed and detailed from the very start.
+- The screen must always be live; it must not be blank at any moment. The story also advances through the screen.
 
-## Görünüm
+## Look
 
-Değerler `scene.js` içindeki son halinden alındı ve başlangıç noktasıdır:
+The values were taken from the final state in `scene.js` and are starting points:
 
-- **Işık üç iştir, aynı yönden gelir:** kahramana desensiz ana ışık (`heroKey`), duvarlara iri ve yumuşak bloklar (`slats` 7, `soft` 18), ince çizgiler yalnızca masada boyalı gölge olarak. Çizgiler kahramanın üstüne düşerse görüntü parmaklık gibi olur.
-- Krem plastikte temas noktalarına koyu, kenarı turuncu yanık gölgeler (`burn`).
-- Parlak yüzeyler için `bakeEnvironment`: masa cilası kendi odasını yansıtır.
-- Duvar nötr bej, sıcaklığı ışık verir. Masa doygun koyu kırmızı.
-- `blackPoint` 0.012, `contrast` 1.2: Gölgeler gerçekten siyaha gider.
-- `midTint` sıcak, `highlightTint` soğuk: Krem yüzey turuncu, en parlak yerler mavimsi beyaz.
-- Bloom eşiği 0.95, halo rengi turuncu: Parlak kenarlar yanar gibi görünür.
+- **Light is three jobs, coming from the same direction:** an unpatterned key light on the hero (`heroKey`), large soft blocks on the walls (`slats` 7, `soft` 18), and thin lines only on the desk, as painted shadow. If the lines fall across the hero, the image looks like prison bars.
+- On cream plastic, dark burnt shadows with orange edges at the contact points (`burn`).
+- For glossy surfaces, `bakeEnvironment`: the desk's polish reflects its own room.
+- The wall is neutral beige; the light supplies the warmth. The desk is a saturated dark red.
+- `blackPoint` 0.012, `contrast` 1.2: Shadows really go to black.
+- `midTint` warm, `highlightTint` cool: The cream surface is orange, the brightest areas bluish white.
+- Bloom threshold 0.95, halo color orange: Bright edges look as if they are burning.
 - `vignette` 0.6, `grain` 0.03, `aberration` 0.0024.
 
-- **Puslu açılış, sert dönüşüm:** Dönüşümden önce siyahlar hafif açık, bloom yüksek (`look.lift`, düşük `contrast`). Dönüşümde siyahlar ezilir, kontrast yükselir.
+- **Hazy opening, hard transformation:** Before the transformation, the blacks are slightly lifted and bloom is high (`look.lift`, low `contrast`). At the transformation, the blacks are crushed and the contrast rises.
 
-## Karşılaştırmada gözden kaçan ayrıntılar
+## Details missed in the comparison
 
-Bunlar kare kağıdında fark edilmez, sıkı aralıklı karelerde çıkar. Hızlı anları 0.1 saniyede bir incele.
+These go unnoticed on the contact sheet and show up in tightly spaced frames. Inspect the fast moments every 0.1 seconds.
 
-- **Stil takılması:** İddia anında 0.1'er saniyelik art arda stiller: mavi negatif, siyah üstüne kenar çizgileri, soluk yıkama, gradyan üstüne silüet, kırmızı ton (`look.stylize` 1–4, silüet için `camera.layers`). Ekrandaki yazı bu sırada bozuk harflerle akar, sonra netleşir, sonra üstü çizilir.
-- **Kötü render kil değildir:** Renkler solgun durur (`saturation` 0.42), ışık yönsüzdür, duvar düz çizgilidir, ekran yırtık siyah bir şekildir. İzleyici bunu "bozuk varsayılan sonuç" diye okur, kil modeli "henüz bitmemiş iş" diye okur.
-- **Nesne hikâyeye katılır:** Disket masada durmaz, havalanır, etiketini kameraya çevirir ve sürücüye girer. Yakın plana alınan her nesneye bir olay ver.
-- **Ekranlar küçük olsa da gerçek arayüzdür:** Telefon ekranında durum çubuğu, başlık, gönderen, konuşma balonu, saat ve yazılım tuşları vardır. Gövde masadan açık renkli olmalı ve ekran belirgin bir siyah çerçevenin içinde durmalı, yoksa kenarı kaybolur ve ekran taşmış gibi görünür.
-- **Lamba başlığı içi açıktır:** Aşağıdan bakan kamerada parlak bir top gibi görünür, üstten bakan kamerada koyu yeşil. Aynı nesne iki farklı silüet verir.
-- **Tel kafes bandı dolu renklidir:** Yalnızca çizgi değil, parlak yeşil dolgu üstüne koyu çizgi.
-- **Duvar gölgesi boyanabilir:** İstenen çapraz gölge çubuklarını ışıkla kovalamak yerine duvara yumuşak saydam katman koy.
+- **Style stutter:** At the moment of the claim, successive styles of 0.1 s each: blue negative, edge lines on black, pale wash, silhouette on a gradient, red tint (`look.stylize` 1–4, `camera.layers` for the silhouette). Meanwhile the on-screen text runs in garbled letters, then becomes sharp, then is struck through.
+- **A bad render is not clay:** The colors look washed out (`saturation` 0.42), the light has no direction, the wall has plain stripes, the screen is a torn black shape. The viewer reads this as "a broken default result", and reads a clay model as "work not finished yet".
+- **The object takes part in the story:** The floppy disk does not sit on the desk; it lifts off, turns its label to the camera and goes into the drive. Give an event to every object taken into close-up.
+- **Screens are real interfaces even when small:** The phone screen has a status bar, a title, a sender, a speech bubble, a clock and soft keys. The body must be lighter in color than the desk, and the screen must sit inside a distinct black bezel; otherwise its edge disappears and the screen looks as if it has overflowed.
+- **The lamp shade is bright inside:** To a camera looking from below it looks like a bright ball; to a camera looking from above, dark green. The same object gives two different silhouettes.
+- **The wireframe band is filled with color:** Not just lines: dark lines over a bright green fill.
+- **The wall shadow can be painted:** Instead of chasing the desired diagonal shadow bars with light, put a soft transparent layer on the wall.
 
-## Ses
+## Sound
 
-Ölçülen referans (`earshot`): baştan sona tech house müzik, yaklaşık 115 BPM, −14.1 LUFS, yüksek ses aralığı dar (3.5 LU), her 5 saniyelik pencerede müzik ve konuşma var. Filmi taşıyan, kesintisiz müzik üstünde kesintisiz dış sestir. Efektler bunun üstüne eklenir.
+Measured reference (`earshot`): tech house music from start to finish, about 115 BPM, −14.1 LUFS, narrow loudness range (3.5 LU), music and speech in every 5-second window. What carries the film is continuous voiceover over continuous music. Effects are added on top of that.
 
-- Müzik filmin başından sonuna kadar çalar, dönüşüm anına bir ölçü başı denk getirilir.
-- Dış ses baştan sona, kısa cümlelerle, aralar en çok 1 sn. Müzikten en az 9 dB yukarıda.
-- Kapanış cümlesinde müziği incelt: son kelime en kolay bastırılan kelimedir.
-- Her altyazı kelimesinde çok kısa `tick`, kısık.
-- Her savruluşta `whoosh`. Tepesi geçişe denk gelsin, yaklaşık 0.4 sn önce başlasın.
-- Dönüşüm öncesi `riser`, tam dönüşümde `thud`.
-- Yeni belirenlere `pop`, ekran olaylarına `blip`, yazı yazmaya `click`.
+- The music plays from the start of the film to the end; a downbeat is aligned with the moment of the transformation.
+- Voiceover from start to finish, in short sentences, with gaps of at most 1 s. At least 9 dB above the music.
+- Thin out the music on the closing sentence: the last word is the one most easily masked.
+- A very short, quiet `tick` on every caption word.
+- A `whoosh` on every whip. Its peak should land on the transition; it should start about 0.4 s earlier.
+- A `riser` before the transformation, a `thud` exactly at the transformation.
+- `pop` for things that newly appear, `blip` for screen events, `click` for typing.
 
-## Altyazı
+## Captions
 
-- Üst orta, iki satırdan fazla değil. Açıklama vuruşunda alta inebilir.
-- Kelime kelime bulanıktan nete, sesle aynı anda.
-- Anahtar kelime altın rengi, gövde mavi halolu beyaz.
-- Satır, dış ses bitene kadar ve biraz sonrasına kadar kalır, sonra hızla söner.
+- Top center, no more than two lines. It can move down to the bottom on the explanation beat.
+- Word by word from blurred to sharp, at the same moment as the audio.
+- Keyword in gold, body text white with a blue halo.
+- The line stays until the voiceover ends and a little after, then fades out fast.

@@ -1,21 +1,21 @@
-# İnsan, Araç ve Obje Hareketi
+# Motion of People, Vehicles and Objects
 
-Hareketli film yaparken oku. Kod `assets/rig/actors.js` ve `assets/rig/motion.js` içinde. Tam örnek `assets/example-street-film/scene.js`.
+Read this when making a film with motion. The code is in `assets/rig/actors.js`, `assets/rig/creatures.js` and `assets/rig/motion.js`. The full examples are `assets/example-street-film/scene.js` (people, vehicles, objects) and `assets/example-creature-film/scene.js` (an animal).
 
-## Önce koreografi
+## Choreography first
 
-Kamera ve kaplamadan önce kim, nerede, ne zaman sorusunu çöz. Çakışmaları ancak o zaman önlersin.
+Before camera and materials, settle the question of who, where and when. Only then can you prevent collisions.
 
-1. **Ana olayı zamana çak:** Filmin kalbi olan anı sabitle (`BRAKE_T`, `STOP_T`). Diğer her şeyi ondan geriye hesapla. Taksinin başlangıç noktası, fren anı ve durduğu yerden çıkıyor; elle tahmin edilmiyor.
-2. **Yolları kontrol et:** Yayalar merdivenin, koşucu arabanın, kamera nesnenin içinden geçmesin. `snapshot --angle top` ile tepeden bak.
-3. **Her olaya neden ver:** Top düşer, kurye manevra yapar, taksi fren yapar, kuşlar havalanır. Rastgele hareket gürültüdür, nedenli hareket hikâyedir.
-4. **Arka plan yaşasın:** Yürüyen insanlar, geçen arabalar, sallanan ağaçlar. Ama geniş planda dikkat dağıtmayacak kadar yavaş ve küçük.
+1. **Pin the main event in time:** Fix the moment that is the heart of the film (`BRAKE_T`, `STOP_T`). Compute everything else backward from it. The taxi's start point comes out of the brake moment and the place where it stops; it is not guessed by hand.
+2. **Check the paths:** Pedestrians must not pass through the stairs, the runner through the car, or the camera through an object. Look from above with `snapshot --angle top`.
+3. **Give every event a cause:** The ball drops, the courier swerves, the taxi brakes, the birds take off. Random motion is noise; motion with a cause is story.
+4. **Keep the background alive:** People walking, cars passing, trees swaying. But slow and small enough not to distract in the wide shot.
 
-## Değişmez kural
+## The invariant rule
 
-Her şey zamanın saf fonksiyonudur. Bir kare herhangi bir sırada, birkaç kez istenir. Biriktirme gerektiren her şey (faz, yay) kurulumda tabloya çevrilir: `speedProfile`, `springTrack`, `walker` bunu kendisi yapar.
+Everything is a pure function of time. A frame is requested in any order, several times. Anything that needs accumulation (phase, spring) is turned into a table at setup: `speedProfile`, `springTrack` and `walker` do this themselves.
 
-## İnsanlar
+## People
 
 ```js
 const person = createCharacter({
@@ -29,37 +29,37 @@ const w = walker(person, groundPath([[-30, 0, 5], [30, 0, 5]]), [[0, 1.4], [40, 
 film.onUpdate((t) => w.update(t));
 ```
 
-- **Hız her şeyi belirler:** `gaitForSpeed(v)` adım boyunu, kol salınımını, öne eğilmeyi ve zıplamayı hızdan türetir. 1.2–1.6 m/sn yürüyüş, 3.5–5 m/sn koşu. Hız anahtarlarını değiştirmek yürüyüşü koşuya çevirir.
-- **Ayak kaymaz:** Faz, kat edilen mesafeden gelir. Elle `phase` verme, kayar.
-- **Hikâye pozları:** `person.pose({...})` veya `w.update(t, {...})` ile üstüne yaz: `crouch` (metre), `lean` (radyan), `twist`, `headYaw`, `headPitch`, `footL`, `footR`.
-- **Bir şeyi tutmak:** `handR: { pos: [x, y, z], w: 0..1, pitch }`. Konum vücut uzayındadır (kök ayakların arasında, +Z ileri). `w` 0'dan 1'e yumuşak giderse el oraya uzanır. Dünya konumunu `toBody` ile çevir (örnekte var).
-- **Nesneyi taşımak:** Nesne kendi hikâyesini `ballPos(t)` gibi tek fonksiyonda anlatır: düşer, yuvarlanır, ele geçer, atılır. El konumu önce hesaplanır.
-- **Oturan ve süren kişi:** `hipsOffset`, `footL/R`, `handL/R` hepsini verir. `rider` ve `createCar({ driver })` bunu kullanır. Oturan kişinin kafası tavanı geçmesin: kalça yaklaşık 0.5 m.
+- **Speed determines everything:** `gaitForSpeed(v)` derives stride length, arm swing, forward lean and bounce from the speed. 1.2–1.6 m/s is a walk, 3.5–5 m/s is a run. Changing the speed keys turns the walk into a run.
+- **No foot sliding:** Phase comes from the distance traveled. Do not set `phase` by hand; the feet will slide.
+- **Story poses:** Override with `person.pose({...})` or `w.update(t, {...})`: `crouch` (meters), `lean` (radians), `twist`, `headYaw`, `headPitch`, `footL`, `footR`.
+- **Holding something:** `handR: { pos: [x, y, z], w: 0..1, pitch }`. The position is in body space (root between the feet, +Z forward). If `w` goes smoothly from 0 to 1, the hand reaches there. Convert a world position with `toBody` (it is in the example).
+- **Carrying an object:** The object tells its own story in a single function such as `ballPos(t)`: it drops, rolls, goes into the hand, is thrown. The hand position is computed first.
+- **Seated and driving or riding person:** `hipsOffset`, `footL/R` and `handL/R` give all of it. `rider` and `createCar({ driver })` use this. A seated person's head must not go past the roof: hips at about 0.5 m.
 
-### Tuzaklar
+### Pitfalls
 
-Bunların hepsi örnek filmi çekerken gerçekten yaşandı. Görürsen ilk buraya bak.
+All of these actually happened while making the example film. If you see one, look here first.
 
-| Belirti | Neden | Çözüm |
+| Symptom | Cause | Fix |
 |---|---|---|
-| Kişi yanlış yöne bakıyor, ayakkabısı aracın kapısından çıkıyor | `pose()` her çağrıda `yaw` değerini de ayarlar, varsayılanı 0 | `pose({ yaw })` ver. Oturan sürücüde `yaw: Math.PI / 2` |
-| Şapka veya kafa tavandan çıkıyor | Kalça yüksek veya koltuk tavanın alçaldığı yerde | Kalça 0.5 m, sürücüyü tavanın en yüksek yerine al |
-| Ayak aracın altından çıkıyor | Ayak hedefi araç zemininin altında | `footL/R` en az gövde tabanının üstünde |
-| Yaya merdivenden veya nesneden geçiyor | Düz yol, engel hesaba katılmamış | Yola engelin etrafından dolaşan ara nokta ekle |
-| Kişi nesneyi tutmuyor, eli havada | El hedefi vücut uzayında değil | Dünya konumunu `toBody` ile çevir, `w` ile yumuşat |
-| Bel hizasında tırtıklı kenar | Üst ve alt kıyafet aynı yarıçapta | Etek ucunu dışta tut |
-| Saçın içinden kafatası görünüyor | Kapak kafatasından küçük | Yarıçapı büyüt, yukarı al |
-| Kadrajda kafa kesiliyor | Lens uzun, özne yakın | Vücut boyu kadrajın %70'i: 35mm lensle yaklaşık 4.5 m |
-| Yakın planda önden koyu bir şey geçiyor | Takip kamerasının yolunda park halinde araç var | Kamera yolunu boşalt |
-| Aynı adlı değişken ezilmesi | Fonksiyon parametresi dıştaki sabiti gölgeliyor | Sabitlere büyük harf ve ayrı ad ver |
-| Sürücü görünmüyor, altyazı anlatıyor | Direksiyon yüzün önünde, telefon kapı hizasının altında | Direksiyonu çenenin altına, tutulan nesneyi cam hizasına al |
-| Yeni araç gövdesinde tuhaf delik veya fazla parça | Loft ucu açık, parça gövde yüzeyinin dışında | Burun kapağı ekle, parçayı o yükseklikteki gövde genişliğine göre konumla |
+| Person faces the wrong way, their shoe sticks out through the vehicle door | `pose()` also sets `yaw` on every call; its default is 0 | Pass `pose({ yaw })`. For a seated driver, `yaw: Math.PI / 2` |
+| Hat or head sticks out through the roof | Hips are high, or the seat is where the roof drops | Hips at 0.5 m; move the driver to the highest point of the roof |
+| Foot sticks out under the vehicle | Foot target is below the vehicle floor | `footL/R` at least above the bottom of the body |
+| Pedestrian passes through the stairs or an object | Straight path, obstacle not accounted for | Add a waypoint to the path that goes around the obstacle |
+| Person is not holding the object, their hand is in mid-air | Hand target is not in body space | Convert the world position with `toBody`, ease it with `w` |
+| Jagged edge at waist level | Top and bottom garments have the same radius | Keep the hem on the outside |
+| Skull shows through the hair | Cap is smaller than the skull | Increase the radius, move it up |
+| Head is cut off in the frame | Lens is long, subject is close | Body height at 70% of the frame: about 4.5 m with a 35mm lens |
+| Something dark passes in front in a close-up | A parked vehicle is in the path of the tracking camera | Clear the camera path |
+| A variable with the same name gets overwritten | A function parameter shadows the outer constant | Give constants uppercase and distinct names |
+| Driver is not visible while the caption describes them | Steering wheel is in front of the face, phone is below the door line | Move the steering wheel below the chin and the held object up to window level |
+| Odd hole or extra part on a new vehicle body | Loft end is open, part is outside the body surface | Add a nose cap; position the part according to the body width at that height |
 
-### Kalite sınırı, açıkça
+### The quality limit, plainly
 
-Bu vücutlar stilize animasyon filmi kalitesindedir: oyuncak ve kısa film görünümü, abartısız. Fotoğraf gerçekçiliğinde insan vermez; yüz yakın planında oyunculuk beklenmez. Bunu kullanıcıya baştan söyle.
+These bodies are at stylized animated film quality: a toy and short-film look, without overstating it. They do not give photorealistic humans; do not expect acting in a facial close-up. Tell the user this up front.
 
-Gerçekçi karakter veya özel bir kostüm gerekiyorsa rigli model yükle:
+If a realistic character or a specific costume is needed, load a rigged model:
 
 ```js
 const hero = loadRigged("assets/person.glb", { clip: "Walk" });
@@ -67,11 +67,45 @@ scene.add(hero.holder);
 film.onUpdate((t) => { hero.setTime(t); hero.holder.position.set(...w.at(t).pos); });
 ```
 
-Model dosyasını kullanıcı sağlar veya lisansını doğrulayarak indirirsin. Dosyayı projeye koy; yayın sırasında uzaktan yükleme. Bu yol küçük bir kemikli test modeliyle sınandı: kemik bükülmesi, klibin zamana bağlı oynaması, gölge ve yansıma çalışıyor. Gerçek bir insan modeliyle ilk kullanımda ölçeğe, yön eksenine ve klip adlarına bak (`state.clips`). Kemer ve saç gibi ince parçalarda gölge gürültüsü olursa `castShadow` kapat.
+The user supplies the model file, or you download it after verifying its license. Put the file in the project; do not load it from a remote URL at render time. This path was tested with a small test model with bones: bone bending, time-driven clip playback, shadows and reflections work. On first use with a real human model, check the scale, the orientation axis and the clip names (`state.clips`). If thin parts such as a belt or hair produce shadow noise, turn off `castShadow`.
 
-Kameraya kadraj ver: geniş ve orta planda hareket, yakın planda eller, ayaklar, nesneler. Yüz yakın planı stilize vücutta zayıf halkadır.
+Frame for the camera: motion in wide and medium shots; hands, feet and objects in close-ups. A facial close-up is the weak link on a stylized body.
 
-## Araçlar
+## Animals
+
+```js
+import { createQuadruped, prowler } from "./creatures.js";
+
+const cat = createQuadruped({ species: "cat", coat: { pattern: "tabby" }, eyes: 0x9fb53a });
+scene.add(cat.root);
+const stroll = prowler(cat, groundPath([[-3, 0, 1], [3, 0, 1]]), [[0, 0.5], [6, 0.5], [7, 1.3]]);
+film.onUpdate((t) => stroll.update(t, { head: cat.aim([0, 0.3, 4]) }));
+```
+
+- **Species:** `"cat"`, `"dog"`, `"fox"`, or your own proportions (import `SPECIES` too): `createQuadruped({ species: { ...SPECIES.fox, size: 1.9, tailGirth: 1.4, snout: 2.3 }, coat: { pattern: "solid", base: 0x6f737b, light: 0xd8d8d8 } })` is the start of a wolf. Own proportions always need a turnaround check. `size` scales the whole animal (cat 1, about 0.5 m long); the rest reshape it: `leg`, `body`, `girth`, `neck`, `head`, `snout`, `ear` (`"point"` or `"flop"`), `earSize`, `tail`, `tailGirth`, `eye`, `fur` (coat length in meters), `pupil` (`"slit"` or `"round"`), `whiskers`.
+- **Coat:** `pattern` is `"tabby"`, `"tuxedo"`, `"solid"`, `"points"`, `"fox"` or `"patch"`; `base`, `dark` and `light` override its three colors. A gray solid coat with a pale belly: `{ pattern: "solid", base: 0x6f737b, light: 0xd8d8d8 }`.
+- **`detail`:** 1 for the hero; 0.6 for a background animal (coarser skin, fewer fur shells, much cheaper).
+- **Speed determines the gait:** `quadGaitForSpeed(v, size)` goes from a four-beat walk to a trot as the speed rises (around 1 m/s for a cat, 1.4 m/s for a dog). There is no gallop: for a chase, keep the run short, cut away, or follow the head and shoulders.
+- **No foot sliding:** As with people, phase comes from the distance traveled and each paw is planted by IK. Measured on all three species at walk and trot: a planted paw moves less than 4 mm/s.
+- **Story poses:** `cat.pose({...})` or `stroll.update(t, {...})`:
+
+| Key | Meaning |
+|---|---|
+| `pos`, `yaw` | Place and heading of the animal |
+| `head` | `[yaw, pitch, tilt]`. `cat.aim(worldPoint)` returns the values that look at a point |
+| `gaze`, `blink`, `ears` | Eyes `[yaw, pitch]`, lids 0..1, ears `[left, right]` from 0 pricked to 1 flat |
+| `tail` | `{ lift, curl, sway, swayAmp }`; `sway` is a phase in cycles, so pass `t * 0.4` |
+| `crouch`, `arch`, `bend`, `roll` | Lower the body (meters); arch or hollow the back; bend into a turn; roll |
+| `feet` | `{ FL, FR, HL, HR }`: a paw target `[x, y, z]` in body space, or `{ pos, pitch, w }` to blend it in. A paw that bats, digs, steps onto something or is offered |
+| `float`, `swim` | `float: 1` lets the legs go loose (zero gravity, a fall, being carried); `swim` is the phase of a slow paddle |
+| `life` | Pass `t`: breathing, blinks, ear flicks and tail drift on their own. `prowler.update` sets it for you |
+
+- **Sitting, lying, jumping:** not built in. Build them from `crouch`, `arch`, `feet` and `pos`, check the pose in a turnaround, and cut around what does not hold up. A jump is `bounces` for the body's arc with `float` rising in the air.
+- **Things it wears or holds:** attach rigid objects to a bone with `cat.rig.attach("head", helmet, at)`, where `at` is a position in the rest pose (`cat.rig.joints.head.at` is the joint itself). The creature example does this for the helmet, the collar and the pack.
+- **Cost:** one hero animal at `detail: 1` draws its skin about 27 times (26 fur shells). Two or three heroes are fine; a herd needs `detail: 0.5–0.6` and distance.
+- **Another kind of animal** (bird, fish, insect, dinosaur, biped creature): model it with `sculpt` and `createRig`; see `references/modeling.md`.
+
+## Vehicles
 
 ```js
 const taxi = createCar({ color: 0xe0a400, taxi: true, driver: person, plate: "TAXI 28" }); // type: sedan | van
@@ -79,28 +113,28 @@ const drive = driver(taxi, path, [[13, 12], [18.7, 12], [20.2, 0]], { from: 12, 
 film.onUpdate((t) => drive.update(t));
 ```
 
-- **Hız anahtarları fiziktir:** İki anahtar arası ne kadar kısaysa o kadar sert. Burun dalışı, geri oturma ve yalpa bu hızdan bir yayla hesaplanır, elle anime edilmez.
-- **Fren lambası** ivmeden otomatik yanar. **Tekerlek** mesafeden döner, `lockBelow` kilitler. **Direksiyon** yolun eğriliğinden gelir.
-- **Yol** `groundPath` ile metre cinsindendir. Trafik yönü ve şerit için `z` kullan.
-- **Bisiklet:** `rider(createBicycle(), person, path, speedKeys)`. Pedal, ayak, el ve viraj eğimi otomatiktir.
-- Motosiklet, otobüs, tekne gibi başka araçlar için `createCar` yapısını örnek al: gövde `bodyPivot` içinde, tekerler dışarıda, hareket bir `driver` fonksiyonunda.
+- **Speed keys are the physics:** The shorter the interval between two keys, the more abrupt it is. Nose dive, squat and sway are computed from this speed by a spring; they are not animated by hand.
+- **Brake lights** come on automatically from the acceleration. **Wheels** turn from the distance; `lockBelow` locks them. **Steering** comes from the curvature of the path.
+- **The path** is in meters, via `groundPath`. Use `z` for traffic direction and lane.
+- **Bicycle:** `rider(createBicycle(), person, path, speedKeys)`. Pedals, feet, hands and cornering lean are automatic.
+- For other vehicles such as a motorcycle, bus or boat, take the structure of `createCar` as the example: body inside `bodyPivot`, wheels outside, motion in a `driver` function.
 
-## Objeler
+## Objects
 
-| Araç | İş |
+| Tool | Job |
 |---|---|
-| `bounces([[t, [x,y,z]], ...])` | Sadece temas anlarını yaz, kavisleri yerçekimi doldurur. `.impact(t)` ezilme ve ses için |
-| `film.burst({ at, origin, count, speed, up, life, color })` | Su, kıvılcım, toz. Her parça balistik eğridir |
-| `film.sparks({ count })` | Hareketli küçük parlak noktalar |
-| `springTrack(input, opts)` | Taşma ve salınım: süspansiyon, zıplayan tabela, sallanan lamba |
-| `speedProfile(keys)` | Hız, mesafe ve ivme |
+| `bounces([[t, [x,y,z]], ...])` | Write only the contact moments; gravity fills in the arcs. `.impact(t)` for squash and sound |
+| `film.burst({ at, origin, count, speed, up, life, color })` | Water, sparks, dust. Each particle is a ballistic curve |
+| `film.sparks({ count })` | Small moving bright points |
+| `springTrack(input, opts)` | Overshoot and oscillation: suspension, a bouncing sign, a swinging lamp |
+| `speedProfile(keys)` | Speed, distance and acceleration |
 
-Su ve toz parçacıkları sönük olsun (`color` 0.3–0.5). Parlak olurlarsa beyaz nokta gibi görünürler.
+Keep water and dust particles dull (`color` 0.3–0.5). If they are bright they look like white dots.
 
-## Kamera hareketli konuda
+## Camera on a moving subject
 
-- `track: (t) => ({ pos, look, lens, fstop, focus, roll })` öznenin konumundan hesaplanır, öznenin üstünden kaymaz.
-- Hızlı özneyi yan yana izle: arka plan akar, özne net kalır. Hız hissi buradan gelir.
-- Aksiyonda kesme kullan. Kesmesiz tek kamera anlatımlı filmlerde iyidir; aksiyonda göz nedeni kesmeden okur. `setShots` her `at` değerinde keser.
-- Tele lens (85mm+) ile uzak nesne hızla büyür, tehlike hissi verir.
-- Çarpışma öncesi kısa süreli yakın plan, sonra sessizlik. Sesi ve müziği birlikte kes.
+- `track: (t) => ({ pos, look, lens, fstop, focus, roll })` is computed from the subject's position and does not drift off the subject.
+- Follow a fast subject side by side: the background streaks past, the subject stays sharp. This is where the sense of speed comes from.
+- Use cuts in action. A single camera with no cuts is good in narrated films; in action the eye reads the cause from the cut. `setShots` cuts at every `at` value.
+- With a telephoto lens (85mm+), a distant object grows fast and gives a sense of danger.
+- A brief close-up before the collision, then silence. Cut the sound and the music together.

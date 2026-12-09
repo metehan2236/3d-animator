@@ -1,129 +1,129 @@
-# Sinema Kararları
+# Cinematic Decisions
 
-Plan yazarken ve görüntüyü düzeltirken bu dosyaya bak. Değerler başlangıç noktasıdır. Kararı kareye bakarak ver.
+Refer to this file when writing the plan and when fixing the image. The values are starting points. Make the call by looking at the frame.
 
-## Kamera
+## Camera
 
-Lens, izleyiciyle nesne arasındaki ilişkiyi belirler.
+The lens sets the relationship between the viewer and the object.
 
-| Lens | His | Kullanım |
+| Lens | Feel | Use |
 |---|---|---|
-| 24–32mm | Mekân, yakınlık, hafif abartı | Açılış geniş planı, final, oda tanıtımı |
-| 35–40mm | Doğal bakış | Anlatı planları, kaydırmalar |
-| 50–65mm | Odaklanmış, sakin | Nesne tanıtımı, ürün |
-| 70–100mm | Sıkışmış, mahrem, ayrıntılı | Makro his, ekran ve tuş yakın planları |
+| 24–32mm | Space, closeness, slight exaggeration | Opening wide shot, finale, room introduction |
+| 35–40mm | Natural view | Narrative shots, slider moves |
+| 50–65mm | Focused, calm | Object introduction, product |
+| 70–100mm | Compressed, intimate, detailed | Macro feel, close-ups of screens and keys |
 
-Kamera hareketini amacına göre seç:
+Choose the camera move by its purpose:
 
-- **İtiş (push-in):** Önem kazandırır. Duyguyu veya dikkati yükseltir.
-- **Çekiliş (pull-out):** Bağlamı gösterir. Finale ve "büyük resim" anına uygundur.
-- **Yana kaydırma (slider):** Ön plandaki nesne geçerken derinliği kanıtlar. Önüne her zaman bir şey koy.
-- **Vinç yayı (crane arc):** Kahramanca açılış. 3 nokta ver, bakış noktası nesnede kalsın.
-- **Hızlı savruluş (whip):** Geçiş. Hareket bulanıklığı kesmeyi gizler, `ease: "inOutQuint"` kullan.
+- **Push-in:** Adds importance. Raises emotion or attention.
+- **Pull-out:** Shows context. Suits the finale and the "big picture" moment.
+- **Lateral slide (slider):** Proves depth as a foreground object passes by. Always put something in the foreground.
+- **Crane arc:** Heroic opening. Give 3 points and keep the look-at point on the object.
+- **Whip pan (whip):** Transition. Motion blur hides the cut; use `ease: "inOutQuint"`.
 
-Kurallar:
+Rules:
 
-- Tam durmuş kamera ölü görünür. En sakin planda bile 1–2 cm yol ve `shake: 0.001` kullan.
-- `shake` metre cinsindendir. 0.0005–0.002 arası omuz kamerası hissi verir, üstü sarhoş görünür.
-- Küçük bir `roll` (±1–3°) yakın planlara enerji katar.
-- Kamerayı kahramanın yüksekliğine indir. Tepeden bakış CAD ekranı gibi görünür.
+- A camera at a complete stop looks dead. Even in the calmest shot, use 1–2 cm of travel and `shake: 0.001`.
+- `shake` is in meters. 0.0005–0.002 gives a shoulder-held camera feel; above that it looks drunk.
+- A small `roll` (±1–3°) adds energy to close-ups.
+- Lower the camera to the hero's height. A top-down view looks like a CAD screen.
 
-## Odak ve diyafram
+## Focus and aperture
 
-Alan derinliği göze nereye bakacağını söyler.
+Depth of field tells the eye where to look.
 
-- Yakın plan (20–40 cm): f/5.6–f/11. Bu mesafede küçük diyafram bile çok bulanıklaştırır.
-- Orta plan (50–100 cm): f/2.8–f/4.
-- Geniş plan (1 m+): f/2–f/4.
-- **Odak kaydırma:** `focus: [yakın, uzak]` ile ön plandan kahramana geç. Mesafeyi kameradan nesneye metre olarak ölç.
+- Close-up (20–40 cm): f/5.6–f/11. At this distance even a small aperture blurs a lot.
+- Medium shot (50–100 cm): f/2.8–f/4.
+- Wide shot (1 m+): f/2–f/4.
+- **Rack focus:** Use `focus: [near, far]` to move from the foreground to the hero. Measure the distance from camera to object in meters.
 
-## Işık
+## Light
 
-Işık önce hikâyedir, sonra aydınlatmadır. Sahnede ana ışık tektir ve bir kaynağı vardır.
+Light is story first, illumination second. A scene has a single key light, and it has a source.
 
-Oran: ana ışık baskın olur, dolgu onun kabaca 1/8–1/4'ü, çevre ışığı (`environment`) 0.1–0.2.
+Ratio: the key light dominates, the fill is roughly 1/8–1/4 of it, and the environment light (`environment`) is 0.1–0.2.
 
-Tarifler:
+Recipes:
 
-| Ad | Ana ışık | Dolgu | Ne zaman |
+| Name | Key light | Fill | When |
 |---|---|---|---|
-| Gün batımı panjuru | Turuncu `sunThroughBlinds`, yandan ve alçaktan | Soğuk mavi, zıt taraftan | Sıcak, nostaljik, teknoloji + insan |
-| Monitör ışığı | Ekranın kendisi (`film.screen`, yüksek `glow`) ve yakında zayıf `PointLight` | Çok zayıf mor/mavi | Gece, odaklanma, kod |
-| Stüdyo ürün | Tepeden yumuşak beyaz, geniş penumbra | Arkadan ince kenar ışığı | Temiz ürün tanıtımı |
-| Tek spot | Dar açı, tepeden, koyu arka plan | Yok veya çok az | Dramatik, tek mesajlı |
+| Sunset blinds | Orange `sunThroughBlinds`, from the side and low | Cool blue, from the opposite side | Warm, nostalgic, technology + human |
+| Monitor light | The screen itself (`film.screen`, high `glow`) and a weak `PointLight` nearby | Very weak purple/blue | Night, focus, code |
+| Studio product | Soft white from above, wide penumbra | Thin rim light from behind | Clean product presentation |
+| Single spot | Narrow angle, from above, dark background | None or very little | Dramatic, single message |
 
-Işık zamanla değişirse sahne canlanır. Pozlamayı bir vuruşta yükselt, panjuru kaydır veya ekran açılınca odayı aydınlat. Her ışık değişimi bir olaya bağlı olmalı.
+A scene comes alive when the light changes over time. Raise the exposure on a beat, slide the blinds, or light the room when the screen turns on. Every light change must be tied to an event.
 
-Sıcak ana ışık soğuk gölgelerle gerçek görünür. `shadowTint: [0.86, 0.94, 1.12]`, `highlightTint: [1.05, 1.0, 0.94]` iyi bir başlangıçtır.
+A warm key light looks real with cool shadows. `shadowTint: [0.86, 0.94, 1.12]` and `highlightTint: [1.05, 1.0, 0.94]` are a good starting point.
 
-## Malzeme ve set
+## Materials and set
 
-CG hissini en çok kusursuzluk verir.
+The CG feel comes mostly from flawlessness.
 
-- **Pah:** `rbox` kullan. Keskin köşe ışık yakalamaz.
-- **Pürüzlülük:** Sabit değer yerine `speckleMap` kullan. Yansımalar kırılır ve yüzey gerçekleşir.
-- **Renk:** Saf gri, saf beyaz, saf siyah kullanma. Krem, kömür, mürdüm ve toprak tonları ışığı daha iyi taşır.
-- **Dağınıklık:** Ölçek veren küçük nesneler koy: kupa, kablo, not, kaset. Üç tanesi yeter. Kompozisyonu dengeleyecek şekilde yerleştir, her şeyi hizalama.
-- **Kurgu sınırı:** Sadece kameranın gördüğünü modelle. Duvarın arkası, görünmeyen yüzey ve ayrıntı boşa harcanmış vakittir.
+- **Bevel:** Use `rbox`. A sharp corner does not catch light.
+- **Roughness:** Use `speckleMap` instead of a constant value. Reflections break up and the surface becomes real.
+- **Color:** Do not use pure gray, pure white or pure black. Cream, charcoal, plum and earth tones carry light better.
+- **Clutter:** Place small objects that give scale: a mug, a cable, a note, a cassette. Three are enough. Place them so they balance the composition; do not align everything.
+- **Build only what is seen:** Model only what the camera sees. The back of the wall, unseen surfaces and unseen detail are wasted time.
 
-## Hareket
+## Motion
 
-Nesne, ağırlığı olduğu için hareket eder. Hiçbir şey anında başlamaz veya anında durmaz.
+An object moves the way it does because it has weight. Nothing starts instantly or stops instantly.
 
-- **Hazırlık:** Büyük hareketten önce ters yönde küçük bir hareket (2–4 kare).
-- **Yerleşme:** Duruştan sonra küçük bir taşma (`outBack`) veya sekme.
-- **Gecikme:** Parçalar birlikte hareket etmesin. Ağır olan önce başlar, hafif olan geç yerleşir.
-- **Vuruş:** Önemli olay kesme ve sesle aynı karede olsun. Kullanıcı olayı önce görmeli, sonra duymamalı.
+- **Anticipation:** A small move in the opposite direction before a big move (2–4 frames).
+- **Settle:** A small overshoot (`outBack`) or bounce after the stop.
+- **Delay:** Parts should not move together. The heavy one starts first, the light one settles late.
+- **Beat:** The important event should be on the same frame as the cut and the sound. The viewer must not see the event first and hear it afterward.
 
-Zamanlama (30 fps):
+Timing (30 fps):
 
-| Olay | Süre |
+| Event | Duration |
 |---|---|
-| Tuş, klik | 2–4 kare |
-| Küçük nesne yerleşmesi | 8–15 kare |
-| Metin girişi | 8–12 kare |
-| Hızlı kamera geçişi | 8–14 kare |
-| Sakin kamera hareketi | Çekimin tamamı |
+| Key press, click | 2–4 frames |
+| Small object settling | 8–15 frames |
+| Text entrance | 8–12 frames |
+| Fast camera transition | 8–14 frames |
+| Calm camera move | The whole shot |
 
-Dönen parçalarda hız değişiyorsa açıyı kapalı biçimde hesapla. Örnek: `r < RAMP ? r*r/(2*RAMP) : r - RAMP/2`. Hızı toplayarak hesaplamak değişmez kuralı bozar.
+If the speed of a rotating part changes, compute the angle in closed form. Example: `r < RAMP ? r*r/(2*RAMP) : r - RAMP/2`. Computing it by accumulating speed breaks the invariant rule.
 
-## Ritim
+## Rhythm
 
-- Kısa film (15–30 sn): vuruş başına 2–4 sn. İlk 1 sn'de hareket ve soru olsun. Tam yapı için `film-grammar.md`.
-- Her 3 sn'de izleyici yeni bir şey görsün: yeni açı, yeni ışık veya yeni bilgi.
-- Geri çekilen geniş planı finale sakla. Başta harcarsan final zayıf kalır.
+- Short film (15–30 s): 2–4 s per beat. The first 1 s should have motion and a question. For the full structure, see `film-grammar.md`.
+- Every 3 s the viewer should see something new: a new angle, new light or new information.
+- Save the pull-back wide shot for the finale. If you spend it at the start, the finale is weak.
 
-## Ses
+## Sound
 
-İzleyici görüntü kalitesini sesle de ölçer. Sessiz bir 3D sahne ucuz görünür.
+The viewer also judges image quality by the sound. A silent 3D scene looks cheap.
 
-Katmanlar, alttan üste:
+Layers, bottom to top:
 
-1. **Oda sesi (`room`):** Baştan sona, %15–20 seviye. Duyulmaz ama yokluğu hissedilir.
-2. **Hareket sesi (`whoosh`):** Kamera savruluşunda. Tepe noktası kesmeye denk gelsin, yani kesmeden yaklaşık 0.4 sn önce başlasın.
-3. **Temas sesi (`click`, `thud`):** Görüntüdeki olayla aynı karede.
-4. **Yükselen gerilim (`riser`):** Açılımdan önce. Tam açılım anında biter, hemen ardından `thud` gelir.
-5. **Müzik ve dış ses:** Varsa efektlerin altında kalacak şekilde kıs. Miks için `hyperframes-audio` skill'ine bak.
+1. **Room tone (`room`):** From start to finish, at a level of 15–20%. It is not heard, but its absence is felt.
+2. **Movement sound (`whoosh`):** On the camera whip. Its peak should land on the cut, so it should start about 0.4 s before the cut.
+3. **Contact sound (`click`, `thud`):** On the same frame as the event in the image.
+4. **Rising tension (`riser`):** Before the reveal. It ends exactly at the reveal, and a `thud` follows immediately.
+5. **Music and voiceover:** If present, duck them so they stay under the effects. For the mix, see the `hyperframes-audio` skill.
 
-Görüntüde sebebi olmayan ses koyma. Bir çekimde en fazla bir baskın ses olsun.
+Do not add a sound that has no cause in the image. A shot should have at most one dominant sound.
 
-## Metin
+## Text
 
-Metin de sahnenin içinde bir unsurdur.
+Text is also an element inside the scene.
 
-- **Kısa ve ritmik:** Satır başına 2–5 kelime, sesle eş zamanlı.
-- **Yerleşim:** 9:16'da üst %15 ve alt %20 uygulama arayüzüne aittir, buraya önemli metin koyma.
-- **Kontrast:** Yazıyı kutuya alma, arkasındaki planı karart veya yumuşak gölge ver.
-- **Giriş:** 8–12 kare `blur → net`, küçük `y` kayması.
-- **Sahnede metin:** Ekranlar ve etiketler için `film.screen` veya `canvasTexture`. Yazı ışıktan etkilenir ve sahnenin parçası olur.
+- **Short and rhythmic:** 2–5 words per line, in sync with the audio.
+- **Placement:** In 9:16 the top 15% and the bottom 20% belong to the app interface; do not put important text there.
+- **Contrast:** Do not put the text in a box; darken the shot behind it or give it a soft shadow.
+- **Entrance:** 8–12 frames blur → sharp, with a small `y` shift.
+- **Text in the scene:** For screens and labels, use `film.screen` or `canvasTexture`. The text is affected by the light and becomes part of the scene.
 
-## Renk ve son dokunuş
+## Color and finishing touch
 
-Tümü `film.look` üzerinden, abartmadan:
+All through `film.look`, without overdoing it:
 
 - `contrast` 1.1–1.25, `saturation` 1.0–1.15, `blackPoint` 0.01–0.02
 - `vignette` 0.4–0.6
-- `grain` 0.02–0.05. Çok yüksek olursa kodek bozulur.
-- `aberration` 0.001–0.0025. Sadece köşelerde hissedilmeli.
-- `bloom` 0.2–0.35, eşik 0.95+ olsun, sadece gerçekten parlak olan parlasın. Daha yükseği ekranları okunmaz yapar.
-- `flash` ve `invert` yalnızca vuruş anlarında, 2–4 kare.
+- `grain` 0.02–0.05. If it is too high, the codec breaks down.
+- `aberration` 0.001–0.0025. It should be felt only in the corners.
+- `bloom` 0.2–0.35, with the threshold at 0.95+, so that only what is really bright glows. Higher makes screens unreadable.
+- `flash` and `invert` only on beats, 2–4 frames.

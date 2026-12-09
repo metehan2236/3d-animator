@@ -1,21 +1,29 @@
-# 3D Animatör
+# 3D Animator
 
-Claude için bir skill. Blender açmadan, her karesi kodla üretilen sinematik 3D film yapar: Three.js + HyperFrames, çıktı MP4.
+A skill for Claude. It makes cinematic 3D films in which every frame is rendered by code, without opening Blender: Three.js + HyperFrames, MP4 output.
 
-Skill, modele bir 3D animatörün kararlarını aldırır: kamera, ışık, kaplama, hareket ve ses. Sonra bunları uygulayan altyapıyı ve hataları yakalayan taramayı verir.
+The skill has the model make a 3D animator's decisions: camera, light, materials, motion and sound. It then provides the infrastructure that applies them and the scan that catches errors.
 
-## Neler var
+You describe the film in plain words. Claude plans the shots, models the subject, lights it, animates it, builds the sound, renders it, and checks the result frame by frame.
 
-- **Film altyapısı:** Hareket bulanıklığı, lens bulanıklığı, yumuşak gök ışığı, ıslak zemin yansıması, renk düzeltme.
-- **Kaplamalar:** Gerçek ölçekte, kodla üretilen asfalt, beton, tuğla, ahşap, boya, krom, kumaş ve daha fazlası. Görsel dosyası gerekmez.
-- **Hareket:** Ayağı kaymayan yürüyen ve koşan karakterler; süspansiyonlu araçlar, bisiklet, sekip yuvarlanan objeler, su sıçraması.
-- **Ses:** Dış ses, kayıt ve müzik miksi, altyazı zamanlaması.
-- **Kalite taraması:** Siyah kare, donma, parlama, ses seviyesi, işitilmeyen kelime kontrolü ve incelemek için kare sayfaları.
-- **Örnekler:** Hareketli sokak filmi (`assets/example-street-film`), dış sesli "AI çipinin içi" filmi (`assets/example-chip-film`), kaplama sayfası (`assets/material-swatches`).
+## What's included
 
-## Kurulum
+- **Film infrastructure:** Motion blur, depth of field, soft sky light, wet-ground reflections, color grade.
+- **Materials:** Real-scale, code-generated asphalt, concrete, brick, wood, paint, chrome, fabric and more. No image files needed.
+- **People and vehicles:** Walking and running characters whose feet do not slide; cars with suspension, a bicycle, objects that bounce and roll, water splashes.
+- **Animals:** A cat, a dog and a fox with fur, planted feet, a walk and a trot, a floating pose, blinks and ear flicks. Other four-legged animals come from the same body with different proportions.
+- **Any other subject:** A small sculpting kit (`sculpt`, `createRig`, `fur`) builds soft and living things from balls and limbs: a whale, a dragon, a mascot, a plush toy. Hard-edged things (a rocket, a robot, a product) are modeled from Three.js primitives with the material library. Nothing has to be in a catalog first.
+- **Sound:** Voiceover, a mix of recordings and music, caption timing. Generated effects and music when there is nothing to download.
+- **Quality scan:** Checks for black frames, freezes, flashes, audio level and inaudible words, plus frame sheets for review.
+- **Examples:**
+  - `assets/example-street-film`: a street scene with people, a taxi, a bicycle and a ball.
+  - `assets/example-chip-film`: a narrated film, "Inside an AI chip".
+  - `assets/example-creature-film`: a cat on a spacewalk. No voiceover, no downloads, no Python; the quickest one to render.
+  - `assets/material-swatches`: every material on one sheet.
 
-Klasör adı `3d-animator` olmalı.
+## Installation
+
+The folder must be named `3d-animator`.
 
 Windows:
 
@@ -23,33 +31,40 @@ Windows:
 git clone https://github.com/metehan2236/3d-animator "%USERPROFILE%\.claude\skills\3d-animator"
 ```
 
-macOS ve Linux:
+macOS and Linux:
 
 ```bash
 git clone https://github.com/metehan2236/3d-animator ~/.claude/skills/3d-animator
 ```
 
-Sonra Claude Code'u yeniden başlat ve bir film iste: "Yağmurlu bir sokakta geçen 20 saniyelik 3D kısa film yap."
+Then restart Claude Code and ask for a film:
 
-## Gerekenler
+- "Make a 15-second 3D film of a cat floating in space."
+- "Make a 20-second 3D short film set on a rainy street."
+- "Make a 3D product film for a pair of headphones, vertical, 12 seconds."
 
-- Node.js ve ffmpeg. HyperFrames `npx` ile iner.
-- İnternet. Three.js ve GSAP render sırasında CDN'den yüklenir.
-- Donanım grafik kartı önerilir. 30 saniyelik sokak filmi RTX 4060'ta yaklaşık 18 dakika sürdü. Grafik kartı olmadan çok daha uzun sürer.
-- İsteğe bağlı: Dış ses ve konuşma kontrolü için Python 3.12 (`kokoro-onnx`, `soundfile`, `faster-whisper`). Ses karnesi için [earshot](https://github.com/Leonxlnx/earshot). Kurulum `SKILL.md` içinde.
+## Requirements
 
-## Sınırlar
+- Node.js 22.19 or newer and ffmpeg. HyperFrames is downloaded by `npx`.
+- Internet access. Three.js and GSAP are loaded from a CDN during rendering.
+- A hardware GPU is recommended. On an RTX 4060 the 13-second creature example renders in about a minute and the 30-second street film in about 18 minutes. Without a GPU it takes much longer.
+- Optional: Python 3.12 (`kokoro-onnx`, `soundfile`, `faster-whisper`) for voiceover and the speech check. [earshot](https://github.com/Leonxlnx/earshot) for the audio scorecard. Setup is in `SKILL.md`. Films without voiceover need neither.
 
-- İnsanlar stilizedir, fotoğraf gerçekçiliği ve yüz oyunculuğu yoktur. Gerçekçi insan için film AI video aracına referans olarak verilir. Bu yol henüz uçtan uca denenmedi.
-- Fizik sanat yönetimlidir, gerçek simülasyon değildir. Kumaş, saç ve akışkan simülasyonu yoktur.
-- Skill'in dış ses aracı Türkçe bilmez, Türkçe ses dışarıdan gelir.
-- Dikey (9:16) film hareketli örnekle denenmedi.
-- Skill temiz bir oturumda sıfırdan çalıştırılarak henüz sınanmadı.
+## Limits
 
-## Lisans
+- The look is a stylized animated short, for people, animals and everything else. There is no photorealism and no facial acting or lip sync.
+- For realistic people, the film is handed to an AI video tool as a reference. This path has not yet been tested end to end.
+- Fur is short and dense. There is no long hair, mane, feather or cloth simulation. Four-legged animals walk and trot; there is no gallop.
+- A subject modeled in code reads by its silhouette, proportions and materials, not by fine sculpted detail. For a specific real design or a likeness, supply a rigged GLB model.
+- Physics is art-directed, not a real simulation. There is no fluid simulation.
+- The built-in voiceover speaks English and a few other languages. Other languages (Turkish among them) need a voice from an external source.
+- Developed and tested on Windows 11 with Claude Code. The scripts are plain Node.js and ffmpeg and should run on macOS and Linux, but that has not been tested.
+- The street example's sound recordings are not in the repository (see below). It builds with `--skip-missing` until you download them.
 
-Bu depodaki kod ve belgeler [MIT](LICENSE) lisanslıdır. Filmde kullandığın ses, müzik ve modeller kendi lisanslarına tabidir.
+## License
 
-## Dosya notları
+The code and documentation in this repository are licensed under [MIT](LICENSE). The sound, music and models you use in a film are subject to their own licenses.
 
-Depoda ses, müzik veya film dosyası yoktur. Sokak örneğinin ses kaynakları ve lisansları `assets/example-street-film/SOURCES.md` içinde listelidir; her dosyayı kendi sayfasından indirip lisansını tekrar kontrol et. Three.js ve GSAP pakete dahil değildir, kendi lisansları geçerlidir.
+## File notes
+
+The repository contains no sound, music or film files. The sound sources and licenses for the street example are listed in `assets/example-street-film/SOURCES.md`; download each file from its own page and check its license again. Three.js and GSAP are not bundled; their own licenses apply.

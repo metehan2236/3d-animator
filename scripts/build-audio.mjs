@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Turns a film's script into voiceover, word-timed captions and one mixed soundtrack.
-// Usage: node build-audio.mjs <project-dir>   (run make-sfx.mjs into assets/sfx first)
+// Usage: node build-audio.mjs <project-dir> [--skip-missing]   (run make-sfx.mjs into assets/sfx first)
+// --skip-missing mixes without the recordings script.json names but the project does not have yet.
 //
 // Reads <project>/script.json:
 // {
@@ -14,12 +15,32 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const project = process.argv[2];
+const project = process.argv.slice(2).find((a) => !a.startsWith("--"));
+const skipMissing = process.argv.includes("--skip-missing");
 if (!project) {
-  console.error("Usage: node build-audio.mjs <project-dir>");
+  console.error("Usage: node build-audio.mjs <project-dir> [--skip-missing]");
   process.exit(2);
 }
 const script = JSON.parse(readFileSync(join(project, "script.json"), "utf8"));
+script.lines ??= [];
+
+// Recordings are never shipped with an example: say which ones are missing, all at once.
+const soundPath = (file) => [join(project, "assets", "sfx", file), join(project, "assets", file), join(project, file)].find((c) => existsSync(c));
+{
+  const named = [...(script.beds ?? []), ...(script.sfx ?? [])].map((cue) => cue.file).filter((file) => !soundPath(file));
+  if (script.music?.file && !existsSync(join(project, script.music.file))) named.push(script.music.file);
+  const missing = [...new Set(named)];
+  if (missing.length) {
+    console.error(`${missing.length} sound file(s) named in script.json are not in the project:\n  ${missing.join("\n  ")}`);
+    if (!skipMissing) {
+      console.error("Add them (an example's SOURCES.md lists where its recordings come from), point script.json at sounds you have\n(make-sfx.mjs and make-music.mjs generate some), or pass --skip-missing to mix without them.");
+      process.exit(1);
+    }
+    console.error("--skip-missing: mixing without them.");
+    script.beds = (script.beds ?? []).filter((cue) => !missing.includes(cue.file));
+    script.sfx = (script.sfx ?? []).filter((cue) => !missing.includes(cue.file));
+  }
+}
 const SR = 48000;
 
 function readWav(path) {
@@ -69,7 +90,13 @@ const voiced = script.lines.map((line, i) => {
     const r = spawnSync(command, { shell: true, encoding: "utf8" });
     if (r.status !== 0 || !existsSync(wav)) {
       console.error(r.stdout, r.stderr);
-      throw new Error(`Voice generation failed for line ${i}: ${line.text}`);
+      console.error(
+        `Voice generation failed for line ${i}: "${line.text}"\n` +
+          "`hyperframes tts` needs Python with kokoro-onnx: see \"Sound first, then picture\" in SKILL.md and set HYPERFRAMES_PYTHON.\n" +
+          `Or record the line yourself as voice/${name}.wav (its text is already in voice/${name}.txt), or use "lines": [] for a film with no voiceover.`,
+      );
+      rmSync(txt, { force: true });
+      process.exit(1);
     }
   }
   return { ...line, wav, audio: readWav(wav) };
@@ -127,9 +154,8 @@ function decode(path) {
 const cache = new Map();
 const sfx = (file) => {
   if (!cache.has(file)) {
-    const candidates = [join(project, "assets", "sfx", file), join(project, "assets", file), join(project, file)];
-    const hit = candidates.find((c) => existsSync(c));
-    if (!hit) throw new Error(`Sound not found: ${file}`);
+    const hit = soundPath(file);
+    if (!hit) throw new Error(`Sound not found: ${file}. Run make-sfx.mjs into assets/sfx first.`);
     cache.set(file, /\.wav$/i.test(hit) ? (() => { try { return readWav(hit); } catch { return decode(hit); } })() : decode(hit));
   }
   return cache.get(file);

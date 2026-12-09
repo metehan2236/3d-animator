@@ -1,77 +1,77 @@
-# Kaplamalar
+# Materials
 
-Kod `assets/rig/materials.js`. Görsel dosya ve lisans gerektirmez, hepsi kodla üretilir. Hepsini görmek için `assets/material-swatches/` projesini render et.
+The code is in `assets/rig/materials.js`. It needs no image files and no licenses; everything is generated in code. To see them all, render the `assets/material-swatches/` project.
 
-## Üç kural
+## Three rules
 
-1. **Gerçek ölçek:** Doku yoğunluğu metre ile verilir (`tile`), nesne başına değil. Tuğla her duvarda aynı boyda olur. `skinned(geometry, material)` veya `boxUV(geometry, tile)` kullan; ham `BoxGeometry` UV'si dokuyu sündürür.
-2. **Haritalar uyuşmalı:** Renk, pürüzlülük ve kabartma aynı şeyi anlatır. Harç hem koyu, hem pürüzlü, hem de çukurdur. Tek renk ve tek pürüzlülük plastik görünür.
-3. **Kabartma az olsun:** `normalScale` genelde 0.3–1. Yüksek değer kabartma tablo gibi görünür. İlk testte en sık görülen hata budur.
+1. **Real scale:** Texel density is given in meters (`tile`), not per object. A brick is the same size on every wall. Use `skinned(geometry, material)` or `boxUV(geometry, tile)`; raw `BoxGeometry` UVs stretch the texture.
+2. **The maps must agree:** Color, roughness and bump describe the same thing. Mortar is dark, rough and recessed all at once. A single color and a single roughness look like plastic.
+3. **Keep the bump low:** `normalScale` is usually 0.3–1. A high value looks like a relief carving. This is the most common mistake in the first test.
 
-## Kütüphane
+## Library
 
-| Yüzey | Fonksiyon | Önemli ayarlar |
+| Surface | Function | Key settings |
 |---|---|---|
-| Asfalt | `M.asphalt` | `wet` 0–1 ıslaklık, `puddles` 0–1 su birikintisi |
-| Beton | `M.concrete` | `tint`, `wet` |
-| Kaldırım | `M.pavers` | `slabs`, `tile`, `wet` |
-| Tuğla | `M.brick` | `palette`, `mortar`, `soot` |
-| Sıva | `M.plaster` | `tint`, `grime` |
-| Ahşap | `M.wood` | `planks`, `gloss` |
-| Boyalı metal | `M.paintedMetal` | `wear` çizik ve soyulma |
-| Fırçalı metal | `M.brushedMetal` | |
-| Krom | `M.chrome` | `roughness` |
-| Araba boyası | `M.carPaint` | `color`, `flake` |
-| Cam | `M.glass` | `tint`, `opacity` |
-| Plastik | `M.plastic` | `roughness` |
-| Lastik | `M.tyre` | |
-| Kot | `M.denim` | `tint` |
-| Örgü | `M.knit` | `tint` |
-| Pamuk | `M.cotton` | `tint` |
-| Naylon | `M.nylon` | `tint` |
-| Deri | `M.leather` | `tint` |
-| Cilt | `M.skin` | `tint` |
-| Saç | `M.hair` | `tint` |
-| Lastik top | `M.rubberBall` | `tint` |
-| Yaprak | `M.leafy`, geometri `leafGeometry()` | `tint` |
+| Asphalt | `M.asphalt` | `wet` 0–1 wetness, `puddles` 0–1 puddles |
+| Concrete | `M.concrete` | `tint`, `wet` |
+| Sidewalk | `M.pavers` | `slabs`, `tile`, `wet` |
+| Brick | `M.brick` | `palette`, `mortar`, `soot` |
+| Plaster | `M.plaster` | `tint`, `grime` |
+| Wood | `M.wood` | `planks`, `gloss` |
+| Painted metal | `M.paintedMetal` | `wear` scratches and peeling |
+| Brushed metal | `M.brushedMetal` | |
+| Chrome | `M.chrome` | `roughness` |
+| Car paint | `M.carPaint` | `color`, `flake` |
+| Glass | `M.glass` | `tint`, `opacity` |
+| Plastic | `M.plastic` | `roughness` |
+| Tire | `M.tyre` | |
+| Denim | `M.denim` | `tint` |
+| Knit | `M.knit` | `tint` |
+| Cotton | `M.cotton` | `tint` |
+| Nylon | `M.nylon` | `tint` |
+| Leather | `M.leather` | `tint` |
+| Skin | `M.skin` | `tint` |
+| Hair | `M.hair` | `tint` |
+| Rubber ball | `M.rubberBall` | `tint` |
+| Leaf | `M.leafy`, geometry `leafGeometry()` | `tint` |
 
-Aynı parametrelerle tekrar çağırmak aynı materyali verir, ayrıca maliyet yoktur. Farklı `seed` farklı desen verir: yan yana iki binada tuğla `seed` değerini değiştir. Yeni bir yüzey gerekiyorsa `materials.js` içindeki `bake` ile aynı şekilde yaz: renk, kabartma ve pürüzlülük tek fonksiyonda.
+Calling again with the same parameters returns the same material, at no extra cost. A different `seed` gives a different pattern: for two buildings side by side, change the brick `seed` value. If a new surface is needed, write it the same way with `bake` in `materials.js`: color, bump and roughness in a single function.
 
-## Işık kaplamayı gösterir
+## Light reveals the material
 
-- **Sahneye önce ışık:** `skyDome` temas gölgeleri ve yumuşaklık verir, `softLight` gerçek güneş kenarı. İkisi olmadan en iyi doku bile düz görünür. 16 alt kareden az olursa sonuç sert kalır.
-- **Yansıma gerçek olsun:** Sahne kurulunca `film.bakeEnvironment(konum, güç)` çağır. Boya, cam ve krom o sahneyi yansıtır. Stüdyo ortamı dış çekimde hemen fark edilir.
-- **Islak zemin:** `film.mirrorFloor(mesh)` gerçek yansıma ekler. Pürüzsüz alanlar net, pürüzlüler bulanık yansıtır. Kahraman su birikintisini şansa bırakma, ayrı bir şekil olarak koy.
-- **Cam:** Araba camı önce yansımadır, sonra içeriyi gösterir. Çok şeffaf cam yok gibi durur.
-- **Vitrin:** Düz renk duvar gibi görünür. İçeriyi çiz ve içeriden aydınlat: raf, lamba, derinlik. Örnekte `shopInterior`.
+- **Light the scene first:** `skyDome` gives contact shadows and softness; `softLight` gives a real sun edge. Without the two, even the best texture looks flat. With fewer than 16 subframes the result stays harsh.
+- **Reflections must be real:** Once the scene is built, call `film.bakeEnvironment(position, strength)`. Paint, glass and chrome reflect that scene. A studio environment is noticed immediately in an exterior shot.
+- **Wet ground:** `film.mirrorFloor(mesh)` adds real reflection. Smooth areas reflect sharply, rough ones reflect blurred. Do not leave the hero puddle to chance; place it as a separate shape.
+- **Glass:** A car window is reflection first, and shows the interior second. Glass that is too transparent looks as if it is not there.
+- **Shop window:** A flat color looks like a wall. Draw the interior and light it from inside: shelf, lamp, depth. `shopInterior` in the example.
 
-## Sık görülen kaplama hataları
+## Common material mistakes
 
-| Belirti | Neden | Çözüm |
+| Symptom | Cause | Fix |
 |---|---|---|
-| Yüzey kabartma gibi | `normalScale` veya `normalStrength` yüksek | Düşür |
-| Doku sünmüş | Ham UV | `skinned` veya `boxUV` |
-| Kamuflaj deseni | Geniş leke, küçük `tile` ile tekrarlıyor | Lekeyi azalt veya `tile` büyüt |
-| Her yer aynı | Tek `seed`, tek renk | `seed`, `tint` ve kirlilik değiştir |
-| Parlak yüzeyde nokta nokta yansıma | Işık örnekleri parlama yapıyor | `skyDome` ve `softLight` bunu önler; kendi ışığını `DIFFUSE_ONLY` ile işaretle |
-| Su birikintisi keskin kıyılı | Geçiş çok dar | `puddles` düşür |
-| Kafa saçın içinden çıkıyor | Saç kapağı kafatasından küçük | Yarıçapı büyüt |
-| Araba cam yok gibi | Cam çok şeffaf | Opaklığı artır |
-| Tekerlek çevresinde şişlik | Şekil bozulduktan sonra normal hesaplanmış | Normali bozulmadan önce hesapla |
-| Damar veya doku bloklu, pikselli | Gürültü basamaklı örneklenmiş | Yönlü doku için `field(size, periodX, oct, seed, pers, periodY)` |
-| Beton gözenekleri solucan gibi | Gürültü eşiklenmiş | Yuvarlak delik için `speckle` |
-| Koltukta dev doku | Ham kutu UV'si | Doku yoğunluğunu metreye bağla (`createCar` içindeki `part` örnek) |
-| Ağaç konfeti gibi | Kare yaprak kartları | `leafGeometry()`, daha çok ve küçük yaprak, tepe içindekileri koyulaştır |
-| Lastik düz siyah kütle | Ton çok koyu, sRGB'de 0.1 altı siyah görünür | Kauçuk 0.15–0.2, yan yüzde halkalar |
-| Siyah blok delik gibi duruyor | Parçanın kendi ışığı veya yansıması yok | Krom, orta ton malzeme, gerekirse küçük dolgu ışığı |
-| Sıçrama asfaltta çizik gibi | Parlak damla hareket bulanıklığıyla çizgi oluyor | `color` 0.2 altına çek, sayıyı azalt |
+| Surface looks embossed | `normalScale` or `normalStrength` is high | Lower it |
+| Texture is stretched | Raw UVs | `skinned` or `boxUV` |
+| Camouflage pattern | Large blotches, tiling with a small `tile` | Reduce the blotches or increase `tile` |
+| Everything looks the same | One `seed`, one color | Vary `seed`, `tint` and grime |
+| Dotted reflections on a glossy surface | Light samples are producing glints | `skyDome` and `softLight` prevent this; mark your own light with `DIFFUSE_ONLY` |
+| Puddle has a sharp shoreline | Transition is too narrow | Lower `puddles` |
+| Head pokes out through the hair | Hair cap is smaller than the skull | Increase the radius |
+| Car looks as if it has no glass | Glass is too transparent | Increase the opacity |
+| Bulge around the wheel | Normals computed after the shape was deformed | Compute the normals before deforming |
+| Grain or texture is blocky, pixelated | Noise sampled in steps | For directional texture, `field(size, periodX, oct, seed, pers, periodY)` |
+| Concrete pores look like worms | Noise was thresholded | `speckle` for round holes |
+| Giant texture on the seat | Raw box UVs | Tie the texel density to meters (`part` inside `createCar` is an example) |
+| Tree looks like confetti | Square leaf cards | `leafGeometry()`, more and smaller leaves, darken the ones inside the crown |
+| Tire is a flat black mass | Tone is too dark; below 0.1 in sRGB looks black | Rubber 0.15–0.2, rings on the sidewall |
+| Black block looks like a hole | The part has no light or reflection of its own | Chrome, a mid-tone material, a small fill light if needed |
+| Splash looks like scratches on the asphalt | Bright droplets turn into streaks with motion blur | Bring `color` below 0.2, reduce the count |
 
-## Kare kare yakın plan kontrolü
+## Frame-by-frame close-up check
 
-Makine taraması ve küçük sayfalar bunları göstermez. Sokak filminde asılı aynalar, tekerleğe sarkan boya, tekerlek boşluğunun üstünden geçen şerit ve havada duran kapı kolları ancak tam çözünürlükte görüldü. Yakın plan içeren her anı tam boy aç:
+Machine scans and small sheets do not show these. In the street film, the floating mirrors, the paint sagging onto the wheel, the stripe running across the top of the wheel arch and the door handles hanging in mid-air were only seen at full resolution. Open every moment that contains a close-up at full size:
 
 ```bash
-ffmpeg -ss <saniye> -i final.mp4 -frames:v 1 kare.jpg
+ffmpeg -ss <seconds> -i final.mp4 -frames:v 1 frame.jpg
 ```
 
-Bir nesne filmde yakın plana girecekse önce o nesneye yakın kamerayla bak: alt, arka, köşeler, başka parçayla birleştiği yerler.
+If an object is going to be in close-up in the film, first look at that object with a close camera: underside, back, corners, the places where it joins another part.
