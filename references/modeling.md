@@ -18,9 +18,16 @@ Most heroes mix routes: a robot is hard parts on a `createRig` skeleton; an astr
 
 ## Before you film it: the turnaround
 
-A new model is checked alone before it goes into the film. Put it on a plain background with one sun and a sky light, and take six frames around it from close up, plus one of each part that will be in close-up (face, hands, the join between two parts). This catches most problems in two minutes, while they are still cheap: a part that floats, a hole, a flat side, a color seam, eyes buried in fur, a leg that bends the wrong way. Pose it at its extremes too: the widest stride, the full turn of the head, the open mouth.
+A new model is checked alone before it goes into the film: six frames around it from close up, plus one of each part that will be in close-up (face, hands, the join between two parts). `assets/turnaround/` is the studio for this:
 
-Model at real scale, in meters, +Y up, +Z forward. Look at reference: write down the real size and the three or four proportions that make the subject recognizable (a fox is its tail, ears and snout; a whale is its head and flukes) before any code.
+1. Write the model in its own file, `hero.js`, exporting `buildHero()` that returns `{ root, update(t) }`. The film's `scene.js` imports the same function, so the studio and the film show the same model. `assets/turnaround/hero.js` is a small working example.
+2. Copy `assets/turnaround/turnaround.js` into the project and point the last `<script>` of `index.html` at it instead of `scene.js`.
+3. `npx hyperframes snapshot --at 0.5,1.5,2.5,3.5,4.5,5.5 --no-end --timeout 240000` gives front, front three-quarter, side, back three-quarter, back and top. The studio sizes its light, floor and camera to the model.
+4. Fix and repeat until every view holds up, then point `index.html` back at `scene.js`.
+
+For a model that already sits in a finished set, `film.turnaround({ center: [x, y, z], radius })` as the last camera call in `scene.js` gives the same six views in the film's own light. This catches most problems in two minutes, while they are still cheap: a part that floats, a hole, a flat side, a color seam, eyes buried in fur, a leg that bends the wrong way. Pose it at its extremes too: the widest stride, the full turn of the head, the open mouth.
+
+Model at real scale, in meters, +Y up, +Z forward. Build the rest pose in whatever stance the film mostly shows (a penguin that slides on its belly can be modeled lying down); the rig only needs the joints of that pose. Look at reference: write down the real size and the three or four proportions that make the subject recognizable (a fox is its tail, ears and snout; a whale is its head and flukes) before any code.
 
 ## Sculpt: soft shapes from balls and limbs
 
@@ -41,11 +48,12 @@ Parts:
 
 | Field | Meaning |
 |---|---|
-| `at`, `r` | A ball. `r` is one radius or `[rx, ry, rz]`. `rot: [x, y, z]` turns an ellipsoid |
+| `at`, `r` | A ball. `r` is one radius or `[rx, ry, rz]`. `rot: [x, y, z]` turns an ellipsoid (radians, applied in x, y, z order) |
 | `from`, `to`, `r` | A limb. `r` is one radius or `[r0, r1]` to taper |
 | `blend` | How far this part melts into its neighbors, in meters. Small is a crease, large is a smooth flow |
 | `cut: true` | Carves the shape out of everything listed before it: an eye socket, a mouth, a nostril |
 | `bone` | The rig bone this part follows |
+| `reach` | How far this part's bone still pulls on neighboring skin, in meters. Raise it when a joint creases sharply, lower it when a limb drags the body with it. Also an option for the whole sculpt |
 | `tag` | Any label of yours. It comes back in `colorAt` and `furAt` as `info.part.tag` |
 
 `chain(points, radii, extra)` returns a run of limbs through a list of points: a tail, a neck, a tentacle, a horn. `extra.bone` can be an array with one bone per segment.
@@ -59,6 +67,7 @@ Options:
 | `rig` | A skeleton from `createRig`. The result is then a `SkinnedMesh`, already added to `rig.root` |
 | `colorAt(p, info)` | Returns a color (hex or `THREE.Color`) for the surface point `p` (a `Vector3` in the rest pose). Use it with `vertexColors: true` on the material |
 | `furAt(p, info)` | Returns 0..1: how long the fur is there. 0 on a nose, eyelids and paw pads |
+| `info` | `info.part` is the nearest part (so `info.part.tag` is your label) and `info.normal` the surface direction there, a `Vector3`: `info.normal.y < -0.3` is an underside |
 | `material` | Any material. An `M.*` material is mapped at its true scale |
 
 Color changes look jagged if they switch at a hard threshold, because color is stored per vertex. Blend across a few voxels: `tint.copy(belly).lerp(back, smoothstep(0.95, 1.1, p.y))` (`smoothstep` is in `motion.js`).
@@ -125,6 +134,8 @@ The rig:
 | `rig.attach(bone, object, at)` | Fixes a rigid mesh to a bone at a rest-pose position |
 | `rig.ik(upper, lower, end, target, pole)` | Two-bone reach: bends `upper` and `lower` so that `end` lands on `target` (`[x, y, z]` in the rig's space), with the middle joint pushed toward `pole` (a direction, `[x, y, z]`). For planted feet and hands that hold something. `createQuadruped` in `creatures.js` shows the whole pattern |
 | `rig.posOf(rig.bones.head)`, `rig.quatOf(...)` | Where a bone is now, in the rig's space (they take the bone, not its name) |
+
+Which way a rotation turns, for a subject facing +Z: `rotation.x` positive pitches a bone's forward end down (a nod, a tail dipping); `rotation.y` positive turns it toward the subject's left (+X); `rotation.z` positive rolls its left side up. Paired limbs on the two sides need opposite signs for `y` and `z` to move as mirror images: the whale's fins above use `+0.25` and `−0.25`.
 
 How things move, briefly:
 

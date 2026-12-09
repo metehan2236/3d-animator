@@ -3,7 +3,7 @@
 // Two rules keep surfaces believable:
 //  1. Every surface has colour, roughness and normal detail that agree with each other.
 //     A flat colour with a single roughness value is what makes CG look like plastic.
-//  2. Texture density is set in metres (`tile`), never per object. Apply with `skin(mesh, mat)`
+//  2. Texture density is set in metres (`tile`), never per object. Apply with `skinned(geometry, mat)`
 //     or `boxUV`, so a brick is the same size on every wall and nothing stretches.
 import * as THREE from "three";
 
@@ -637,14 +637,188 @@ export function leafGeometry(length = 0.15, width = 0.085) {
 
 // Texture sizes at full quality. setTextureScale(0.5) quarters the baking time for look tests and
 // revisions: every render worker bakes every surface when it starts, so this is most of the wait.
-const BASE_SIZE = { asphalt: 1024, concrete: 1024, pavers: 1024, brick: 1024, plaster: 1024, wood: 1024, paintedMetal: 512, brushedMetal: 512, carPaint: 512, plastic: 256, tyre: 512, denim: 512, knit: 512, cotton: 256, nylon: 256, leather: 512, skin: 256, hair: 256, rubberBall: 256 };
+// ---------- nature ----------
+
+// Fresh snow: soft wind drifts and fine grain. Bright but never pure white, so highlights keep detail.
+function snow({ tint = 0xeef2f8, tile = 3, seed = 301, size = 1024 } = {}) {
+  return once(`snow${tint}${tile}${seed}`, () => {
+    const drift = field(size, 3, 4, seed, 0.5);
+    const wind = field(size, 4, 3, seed + 1, 0.5, 14);
+    const grain = field(size, 160, 2, seed + 2, 0.6);
+    const c = hex(tint);
+    const maps = bake(size, (x, y, p) => {
+      const i = y * size + x;
+      const tone = 0.9 + drift[i] * 0.08 + grain[i] * 0.04;
+      // Hollows lean blue: only the sky reaches into them.
+      const hollow = 1 - smooth(0.3, 0.6, drift[i]);
+      p.r = c[0] * tone * (1 - hollow * 0.05);
+      p.g = c[1] * tone * (1 - hollow * 0.025);
+      p.b = c[2] * tone;
+      p.h = drift[i] * 0.6 + wind[i] * 0.3 + grain[i] * 0.12;
+      p.rough = 0.82 + grain[i] * 0.12;
+    }, { normalStrength: 0.7 });
+    return standard(maps, { tile, normalScale: 0.5 });
+  });
+}
+
+// Sea or lake ice: bare glossy patches between wind-packed snow. snow: 0 bare ice to 1 mostly covered.
+// Only the bare patches are smooth enough to mirror (see film.mirrorFloor).
+function ice({ tint = 0xa9cde0, snow: cover = 0.5, tile = 6, seed = 311, size = 1024 } = {}) {
+  return once(`ice${tint}${cover}${tile}${seed}`, () => {
+    const broad = field(size, 4, 5, seed, 0.55);
+    const drift = field(size, 3, 4, seed + 1, 0.5, 10);
+    const fine = field(size, 110, 2, seed + 2, 0.6);
+    const deep = field(size, 6, 3, seed + 3);
+    const c = hex(tint);
+    const maps = bake(size, (x, y, p) => {
+      const i = y * size + x;
+      const lie = smooth(0.56 - cover * 0.22, 0.66 - cover * 0.22, broad[i] * 0.55 + drift[i] * 0.45);
+      const tone = 0.7 + deep[i] * 0.3;
+      const white = 0.88 + fine[i] * 0.1;
+      p.r = mix(c[0] * tone, 0.92 * white, lie);
+      p.g = mix(c[1] * tone, 0.945 * white, lie);
+      p.b = mix(c[2] * tone, 0.975 * white, lie);
+      p.h = lie * 0.6 + fine[i] * 0.25 * lie;
+      p.rough = mix(0.14 + fine[i] * 0.08, 0.9, lie);
+    }, { normalStrength: 0.7 });
+    return standard(maps, { tile, normalScale: 0.5 });
+  });
+}
+
+// Open water: a long swell with fine ripples, dark and glossy. chop: 0.5 calm lake to 2 rough sea.
+// Water is mostly reflection, so its look comes from the sky and from film.mirrorFloor.
+function water({ tint = 0x0e3a4c, tile = 4, seed = 321, chop = 1, size = 512 } = {}) {
+  return once(`water${tint}${tile}${seed}${chop}`, () => {
+    const swell = field(size, 3, 4, seed, 0.6, 7);
+    const ripple = field(size, 22, 3, seed + 1, 0.6);
+    const c = hex(tint);
+    const maps = bake(size, (x, y, p) => {
+      const i = y * size + x;
+      const tone = 0.8 + swell[i] * 0.4;
+      p.r = c[0] * tone;
+      p.g = c[1] * tone;
+      p.b = c[2] * tone;
+      p.h = swell[i] * 0.7 + ripple[i] * 0.3;
+      p.rough = 0.05 + ripple[i] * 0.06;
+    }, { normalStrength: 1.3 * chop });
+    return standard(maps, { tile, normalScale: 0.6, envMapIntensity: 1.5 });
+  });
+}
+
+// Dry sand with wind ripples about 10 cm apart. ripples: 0 smooth beach to 1 dune.
+function sand({ tint = 0xd8bd8c, tile = 2.5, seed = 331, ripples = 0.6, size = 1024 } = {}) {
+  return once(`sand${tint}${tile}${seed}${ripples}`, () => {
+    const broad = field(size, 3, 4, seed);
+    const warp = field(size, 5, 3, seed + 1);
+    const grain = field(size, 300, 2, seed + 2, 0.7);
+    const c = hex(tint);
+    const maps = bake(size, (x, y, p) => {
+      const i = y * size + x;
+      // Crests run across the wind; a slow warp keeps them from looking ruled. 26 whole waves per tile, so it repeats cleanly.
+      const wave = 0.5 + 0.5 * Math.sin(((y / size) * 26 + warp[i] * 2.4 + broad[i] * 1.2) * Math.PI * 2);
+      const crest = wave * wave * (3 - 2 * wave);
+      const g = grain[i] + (hash2(x, y, seed) - 0.5) * 0.25;
+      const tone = 0.86 + broad[i] * 0.12 + (g - 0.5) * 0.08 + (crest - 0.5) * 0.05 * ripples;
+      p.r = c[0] * tone;
+      p.g = c[1] * tone;
+      p.b = c[2] * tone;
+      p.h = crest * 0.55 * ripples + broad[i] * 0.3 + g * 0.08;
+      p.rough = 0.9 + (g - 0.5) * 0.08;
+    }, { normalStrength: 0.8 });
+    return standard(maps, { tile, normalScale: 0.6 });
+  });
+}
+
+// Mown grass from standing height: blade streaks, clumps and worn patches. dry: 0 lush to 1 straw.
+// It is ground cover, not blades. For a shot at ground level, plant tufts of real geometry on top of it.
+function grass({ tint = 0x4c7030, tile = 2, seed = 341, dry = 0.15, size = 1024 } = {}) {
+  return once(`grass${tint}${tile}${seed}${dry}`, () => {
+    const patch = field(size, 3, 4, seed, 0.55);
+    const sunny = field(size, 5, 3, seed + 4, 0.5);
+    const clump = field(size, 26, 3, seed + 1, 0.6);
+    const bladesA = field(size, 220, 2, seed + 2, 0.6, 60);
+    const bladesB = field(size, 70, 2, seed + 3, 0.6, 240);
+    const c = hex(tint);
+    const straw = hex(0xa89a56);
+    const fresh = hex(0x86a044);
+    const maps = bake(size, (x, y, p) => {
+      const i = y * size + x;
+      const blade = bladesA[i] * 0.55 + bladesB[i] * 0.45;
+      const worn = dry * smooth(0.4, 0.75, patch[i] * 0.7 + clump[i] * 0.3 + dry * 0.25);
+      const young = smooth(0.45, 0.8, sunny[i] * 0.6 + blade * 0.4) * 0.45;
+      const tone = 0.46 + clump[i] * 0.34 + blade * 0.62 + (hash2(x, y, seed) - 0.5) * 0.12;
+      p.r = mix(mix(c[0], fresh[0], young), straw[0], worn) * tone;
+      p.g = mix(mix(c[1], fresh[1], young), straw[1], worn) * tone;
+      p.b = mix(mix(c[2], fresh[2], young), straw[2], worn) * tone;
+      p.h = blade * 0.7 + clump[i] * 0.3;
+      p.rough = 0.78 + blade * 0.14;
+    }, { normalStrength: 1.1 });
+    return standard(maps, { tile, normalScale: 0.8 });
+  });
+}
+
+// Weathered stone: colour drift, creases and chipped facets. strata: 0 massive boulder to 1 layered cliff.
+function rock({ tint = 0x7f7a72, tile = 2, seed = 351, strata = 0.4, size = 1024 } = {}) {
+  return once(`rock${tint}${tile}${seed}${strata}`, () => {
+    const broad = field(size, 2, 5, seed, 0.6);
+    const mid = field(size, 9, 4, seed + 1, 0.55);
+    const small = field(size, 34, 3, seed + 4, 0.55);
+    const fine = field(size, 120, 2, seed + 2, 0.6);
+    const layer = field(size, 2, 3, seed + 3, 0.5, 18);
+    const c = hex(tint);
+    const maps = bake(size, (x, y, p) => {
+      const i = y * size + x;
+      // Ridged noise creases the face without the worm look a threshold gives.
+      const crease = 1 - Math.abs(mid[i] * 2 - 1);
+      const chip = 1 - Math.abs(small[i] * 2 - 1);
+      const bed = (layer[i] - 0.5) * strata;
+      const tone = 0.64 + broad[i] * 0.32 + (crease - 0.5) * 0.2 + (chip - 0.5) * 0.16 + bed * 0.25 + (fine[i] - 0.5) * 0.12;
+      const warm = (mid[i] - 0.5) * 0.08;
+      p.r = c[0] * tone * (1 + warm);
+      p.g = c[1] * tone;
+      p.b = c[2] * tone * (1 - warm);
+      p.h = broad[i] * 0.4 + crease * 0.3 + chip * 0.25 + layer[i] * strata * 0.4 + fine[i] * 0.1;
+      p.rough = 0.84 + fine[i] * 0.12;
+    }, { normalStrength: 1.3 });
+    return standard(maps, { tile, normalScale: 0.9 });
+  });
+}
+
+// Bare earth: clods and small stones, darker where damp. wet: 0 dry to 1 mud.
+function soil({ tint = 0x6a5038, tile = 2, seed = 361, wet = 0, size = 1024 } = {}) {
+  return once(`soil${tint}${tile}${seed}${wet}`, () => {
+    const broad = field(size, 3, 5, seed, 0.55);
+    const clod = field(size, 36, 3, seed + 1, 0.6);
+    const fine = field(size, 200, 2, seed + 2, 0.7);
+    const stones = speckle(size, 14, 0.3, size * 0.004, size * 0.012, seed + 3);
+    const c = hex(tint);
+    const maps = bake(size, (x, y, p) => {
+      const i = y * size + x;
+      const damp = wet * smooth(0.3, 0.65, broad[i] + 0.15);
+      const stone = stones[i] * 0.85;
+      const tone = (0.7 + broad[i] * 0.3 + (clod[i] - 0.5) * 0.3 + (fine[i] - 0.5) * 0.14) * mix(1, 0.6, damp);
+      const grey = 0.34 + fine[i] * 0.12;
+      p.r = mix(c[0] * tone, grey, stone);
+      p.g = mix(c[1] * tone, grey * 0.98, stone);
+      p.b = mix(c[2] * tone, grey * 0.94, stone);
+      p.h = clod[i] * 0.6 + broad[i] * 0.2 + fine[i] * 0.15 + stone * 0.4;
+      p.rough = mix(0.94, 0.5, damp) - stone * 0.1;
+    });
+    return standard(maps, { tile, normalScale: 0.8 });
+  });
+}
+
+// A surface of your own is written the same way as the ones above: fields in, `bake`, then `standard`.
+export { field, speckle, bake, standard, hex };
+
+const BASE_SIZE = { snow: 1024, ice: 1024, water: 512, sand: 1024, grass: 1024, rock: 1024, soil: 1024, asphalt: 1024, concrete: 1024, pavers: 1024, brick: 1024, plaster: 1024, wood: 1024, paintedMetal: 512, brushedMetal: 512, carPaint: 512, plastic: 256, tyre: 512, denim: 512, knit: 512, cotton: 256, nylon: 256, leather: 512, skin: 256, hair: 256, rubberBall: 256 };
 let textureScale = 1;
 export function setTextureScale(scale) {
   textureScale = scale;
 }
 const sized = (name, fn) => (options = {}) => fn(BASE_SIZE[name] ? { ...options, size: options.size ?? Math.round(BASE_SIZE[name] * textureScale) } : options);
 
-export const M = Object.fromEntries(Object.entries({ asphalt, concrete, pavers, brick, plaster, wood, paintedMetal, brushedMetal, carPaint, chrome, glass, plastic, tyre, denim, knit, cotton, nylon, leather, skin, hair, rubberBall, leafy }).map(([name, fn]) => [name, sized(name, fn)]));
+export const M = Object.fromEntries(Object.entries({ asphalt, concrete, pavers, brick, plaster, wood, paintedMetal, brushedMetal, carPaint, chrome, glass, plastic, tyre, denim, knit, cotton, nylon, leather, skin, hair, rubberBall, leafy, snow, ice, water, sand, grass, rock, soil }).map(([name, fn]) => [name, sized(name, fn)]));
 
 // ---------- mapping ----------
 

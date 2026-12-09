@@ -312,6 +312,25 @@ export function createFilm({
       easeFn: EASE[s.ease] || EASE.inOutSine,
     }));
   }
+  // A fixed view from straight above: check paths, spacing and collisions before filming.
+  // `height` also sets how much ground is seen: about 0.9 x height across at the default lens.
+  function overhead({ center = [0, 0, 0], height = 20, lens = 40 } = {}) {
+    setShots([{ at: 0, pos: [[center[0], center[1] + height, center[2] + height * 0.002]], look: [center], lens, fstop: 22, shake: 0 }]);
+  }
+
+  // Six one-second views of a model: front, front three-quarter, side, back three-quarter, back, top.
+  // The subject faces +Z. Call it last in scene.js (it replaces the shot list), snapshot at
+  // 0.5, 1.5, ... 5.5, look at every view, then remove the call.
+  function turnaround({ center = [0, 0, 0], radius = 1.5, height = 0.25, lens = 50, step = 1 } = {}) {
+    const [cx, cy, cz] = center;
+    const views = [0, 45, 90, 135, 180].map((deg) => {
+      const a = (deg * Math.PI) / 180;
+      return [cx + Math.sin(a) * radius, cy + height * radius, cz + Math.cos(a) * radius];
+    });
+    views.push([cx, cy + radius, cz + radius * 0.002]);
+    setShots(views.map((pos, i) => ({ at: i * step, pos: [pos], look: [center], lens, fstop: 22, shake: 0 })));
+  }
+
   // One unbroken camera: each key is where the camera arrives at time t. `ease` shapes the
   // move into that key, so a long ease is a glide and "inOutQuint" over 0.4 s is a whip.
   function setKeys(keys) {
@@ -529,9 +548,11 @@ export function createFilm({
     const light = new THREE.DirectionalLight(0xffffff, intensity);
     light.castShadow = true;
     light.shadow.mapSize.set(mapSize, mapSize);
-    Object.assign(light.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, near: 0.5, far: radius * 5 });
-    light.shadow.bias = -0.0006;
-    light.shadow.normalBias = 0.03;
+    Object.assign(light.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, near: Math.min(0.5, radius * 0.1), far: radius * 5 });
+    // Bias follows the shadow texel, so a tabletop subject keeps its contact shadow as a street does.
+    const fine = Math.min(1, radius / 30);
+    light.shadow.bias = -0.0006 * fine;
+    light.shadow.normalBias = 0.03 * fine;
     light.shadow.radius = DIFFUSE_ONLY;
     const zen = new THREE.Color(zenith);
     const hor = new THREE.Color(horizon);
@@ -603,6 +624,8 @@ export function createFilm({
     mesh.frustumCulled = false;
     mesh.renderOrder = -10;
     scene.add(mesh);
+    // The camera sees 60 m by default: a backdrop beyond that would be clipped away.
+    if (camera.far < radius * 1.5) camera.far = radius * 1.5;
     return mesh;
   }
 
@@ -992,6 +1015,8 @@ export function createFilm({
     look,
     setShots,
     setKeys,
+    overhead,
+    turnaround,
     bakeEnvironment,
     wire,
     shaft,

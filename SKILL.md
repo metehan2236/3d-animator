@@ -56,7 +56,9 @@ If no format is requested, use **16:9 1920×1080**. For a vertical Reel, set up 
 npx hyperframes init <name> --resolution landscape --non-interactive
 ```
 
-Copy all files under `assets/rig/` and the files of the chosen example into the project root.
+Copy all files under `assets/rig/` and the files of the chosen example into the project root. The example's `index.html`, `scene.js` and `script.json` are the starting point: keep the structure, rewrite the content.
+
+The film's length is written in four places; change them together: `data-duration` on `#root` and on `<audio>` in `index.html`, `DURATION` in `scene.js`, and `"duration"` in `script.json`. `scene.js` imports `captions.generated.js`, which `build-audio.mjs` writes in the next step, so the page does not load until that step has run once.
 
 ### 3. Sound first, then picture
 
@@ -67,10 +69,14 @@ node <skill-dir>/scripts/make-sfx.mjs assets/sfx <duration-sec>
 ```
 
 ```bash
+node <skill-dir>/scripts/make-music.mjs .
+```
+
+```bash
 node <skill-dir>/scripts/build-audio.mjs .
 ```
 
-The script writes `voiceToMusicDb`, `overrun`, `voiceClash`, `overlap` and the mix level. If it exits with an error code, fix the timings. For sourcing, licenses and the mix, see `references/sound.md`. If no music can be found or the license does not fit, `node <skill-dir>/scripts/make-music.mjs .` generates a bed from code.
+Run them in this order. `make-sfx.mjs` writes a small generated kit: `tick`, `pop`, `whoosh`, `whoosh-long`, `thud`, `click`, `blip`, `riser` and `room`, all `.wav`. `make-music.mjs` generates a music bed from the `"music"` block of `script.json`; skip it when `"music"` names a downloaded track or the film has no music. `build-audio.mjs` then makes the voiceover, the caption timings and the mix, and prints `voiceToMusicDb`, `overrun`, `voiceClash`, `overlap` and the mix level. If it exits with an error code, it says which file is missing or which timing to fix. Every key of `script.json`, and sourcing, licenses and the mix, are in `references/sound.md`.
 
 A film with no voiceover needs no Python: set `"lines": []` in `script.json` (the creature example does this). The street film's recordings are not in the skill; the list is in `assets/example-street-film/SOURCES.md`. Until they are downloaded, `build-audio.mjs` names every missing file and stops; `--skip-missing` mixes without them.
 
@@ -91,13 +97,14 @@ Point the `HYPERFRAMES_PYTHON` environment variable at this `python` executable.
 | Tool | Job |
 |---|---|
 | `createFilm({canvas, width, height, fps, samples, bloom, environment, background})` | Render chain |
-| `film.setShots([...])` | Shot list; every `at` is a cut. `track: (t) => ({pos, look, lens, fstop, focus, roll})` follows a moving subject |
+| `film.setShots([...])` | Shot list; every `at` is a cut. A shot is `{at, pos: [p0, p1, ...], look: [p0, ...], lens, fstop, focus, roll, ease, shake}`: the camera travels through the `pos` points while aiming through the `look` points (one point each for a fixed shot). `lens` (mm), `focus` (m) and `roll` (degrees) take a number or `[from, to]`; `focus` defaults to the distance to the look point. `track: (t) => ({pos, look, lens, fstop, focus, roll})` replaces `pos` and `look` to follow a moving subject |
 | `film.setKeys([...])` | A single camera with no cuts |
 | `film.onUpdate(t => ...)` | Object and character motion. Called once per subframe |
 | `film.onFrame(T => ...)` | Light, `look` and mode decisions. Once per frame |
 | `film.look` | `exposure`, `saturation`, `contrast`, `blackPoint`, `lift`, `shadowTint`, `midTint`, `highlightTint`, `flash`, `grain`, `vignette`, `aberration`, `fade`, `invert`, `bloom`, `stylize` |
-| `film.skyDome`, `film.softLight`, `film.skyBackdrop`, `film.bakeEnvironment` | Natural light and reflections |
-| `film.mirrorFloor(mesh)` | Real reflections for wet ground and water |
+| `film.overhead({center, height})`, `film.turnaround({center, radius})` | Check views, removed before the render: straight down on the set; six views around a model |
+| `film.skyDome`, `film.softLight`, `film.skyBackdrop`, `film.bakeEnvironment` | Natural light and reflections. Options are in `references/craft.md`, under Light |
+| `film.mirrorFloor(mesh)` | Real reflections for wet ground, ice and water |
 | `film.sunThroughBlinds`, `film.shaft`, `film.dust`, `film.burst`, `film.sparks`, `film.screen`, `film.wire` | Effects and detail |
 | `M.*`, `skinned`, `boxUV` | Materials (`references/materials.md`) |
 | `createCharacter`, `walker`, `createCar`, `driver`, `createBicycle`, `rider`, `loadRigged` | People and vehicles (`references/motion.md`) |
@@ -106,11 +113,13 @@ Point the `HYPERFRAMES_PYTHON` environment variable at this `python` executable.
 | `speedProfile`, `groundPath`, `bounces`, `springTrack`, `track`, `noise1`, `rng`, `EASE` | Motion helpers |
 | `addCaptions(tl, el, LINES)` | Word-by-word captions |
 
+The camera draws nothing farther than `film.camera.far`, 60 m by default. `skyBackdrop` raises it far enough to show the sky; for distant objects set it yourself (`film.camera.far = 900`).
+
 **Hard rule:** Everything visible is a pure function of time. Do not write `rotation.y += 0.01`; write `rotation.y = t * 0.6`. Frames are requested in random order and more than once. Do not use `Date.now()`, `performance.now()`, `requestAnimationFrame` or unseeded `Math.random`.
 
 ### 5. Look test
 
-A newly modeled hero gets a turnaround first, alone on a plain background (`references/modeling.md`).
+A newly modeled hero gets a turnaround first, alone on a plain background. `assets/turnaround/` is a ready studio that shows it from six sides (`references/modeling.md`).
 
 Set `SAMPLES = 4` and take a frame from every beat of the film. Take no fewer than 15 frames. `setTextureScale(SAMPLES < 16 ? 0.5 : 1)` shortens test times considerably, because every render worker generates all textures from scratch:
 
@@ -122,13 +131,17 @@ npx hyperframes check
 npx hyperframes snapshot --at <t1>,<t2>,... --timeout 240000
 ```
 
-Use `--angle top` to check for collisions. At `SAMPLES` 1–4, sky light and focus are misleading: shadows look hard and out-of-focus areas break into dots. Make material and lighting decisions at 16.
+Frames go to `.hyperframes/artifacts/snapshots/<id>/` with a contact sheet; `-o <dir>` picks the folder and `--no-end` leaves out the extra end frame. To check paths and collisions from above, add `film.overhead({ center: [x, 0, z], height: 25 })` as the last camera call in `scene.js`, snapshot, and remove it. (`snapshot --angle top` only tilts the finished picture; it is not a view from above.) On Windows, `check` may print `THREE.WebGLProgram: Program Info Log` with `warning X4122` or `X4008`: shader-compiler noise, not an error.
+
+At `SAMPLES` 1–4, sky light and focus are misleading: shadows look hard and out-of-focus areas break into dots. Make material and lighting decisions at 16.
 
 Open the frames and look at them. **Materials:** is the bump exaggerated, is there stretching, does every surface have texture? **Framing:** is the subject or a head cut off, does each shot's job read? **Light:** direction, contact shadow, blown-out highlights. **Motion:** foot sliding, objects passing through each other, objects hanging in the air. **Text:** are the captions legible on a light background?
 
 If there is a reference video, put the same moments side by side (`scripts/look-stats.mjs` gives a numeric tone comparison); the method for breaking down the reference is in `references/film-grammar.md`.
 
 ### 6. Draft, scan, fix
+
+Render the draft at `SAMPLES` 12–16: enough to judge light and focus, in a fraction of the final's time.
 
 ```bash
 npx hyperframes render --quality draft --output draft.mp4

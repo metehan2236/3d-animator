@@ -9,10 +9,10 @@ You describe the film in plain words. Claude plans the shots, models the subject
 ## What's included
 
 - **Film infrastructure:** Motion blur, depth of field, soft sky light, wet-ground reflections, color grade.
-- **Materials:** Real-scale, code-generated asphalt, concrete, brick, wood, paint, chrome, fabric and more. No image files needed.
+- **Materials:** Real-scale, code-generated asphalt, concrete, brick, wood, paint, chrome, fabric, snow, ice, water, sand, grass, rock and more, and the helpers to write a surface of your own. No image files needed.
 - **People and vehicles:** Walking and running characters whose feet do not slide; cars with suspension, a bicycle, objects that bounce and roll, water splashes.
 - **Animals:** A cat, a dog and a fox with fur, planted feet, a walk and a trot, a floating pose, blinks and ear flicks. Other four-legged animals come from the same body with different proportions.
-- **Any other subject:** A small sculpting kit (`sculpt`, `createRig`, `fur`) builds soft and living things from balls and limbs: a whale, a dragon, a mascot, a plush toy. Hard-edged things (a rocket, a robot, a product) are modeled from Three.js primitives with the material library. Nothing has to be in a catalog first.
+- **Any other subject:** A small sculpting kit (`sculpt`, `createRig`, `fur`) builds soft and living things from balls and limbs: a whale, a dragon, a mascot, a plush toy. Hard-edged things (a rocket, a robot, a product) are modeled from Three.js primitives with the material library. Nothing has to be in a catalog first. A ready turnaround studio (`assets/turnaround`) shows a new model from six sides before it goes into the film.
 - **Sound:** Voiceover, a mix of recordings and music, caption timing. Generated effects and music when there is nothing to download.
 - **Quality scan:** Checks for black frames, freezes, flashes, audio level and inaudible words, plus frame sheets for review.
 - **Examples:**

@@ -34,8 +34,44 @@ The code is in `assets/rig/materials.js`. It needs no image files and no license
 | Hair | `M.hair` | `tint` |
 | Rubber ball | `M.rubberBall` | `tint` |
 | Leaf | `M.leafy`, geometry `leafGeometry()` | `tint` |
+| Snow | `M.snow` | `tint` |
+| Ice | `M.ice` | `snow` 0 bare ice to 1 mostly covered, `tint` |
+| Water | `M.water` | `tint`, `chop` 0.5 calm lake to 2 rough sea |
+| Sand | `M.sand` | `ripples` 0 smooth beach to 1 dune, `tint` |
+| Grass | `M.grass` | `dry` 0 lush to 1 straw, `tint` |
+| Rock | `M.rock` | `strata` 0 boulder to 1 layered cliff, `tint` |
+| Soil | `M.soil` | `wet` 0 dry to 1 mud, `tint` |
 
-Calling again with the same parameters returns the same material, at no extra cost. A different `seed` gives a different pattern: for two buildings side by side, change the brick `seed` value. If a new surface is needed, write it the same way with `bake` in `materials.js`: color, bump and roughness in a single function.
+Calling again with the same parameters returns the same material, at no extra cost. A different `seed` gives a different pattern: for two buildings side by side, change the brick `seed` value. Every function also takes `tile` (meters per repeat) and `seed`.
+
+Nature surfaces are ground cover seen from standing height. Grass has no blades and water does not move: for a shot at ground level add real geometry on top (tufts, pebbles, drifts), and for waves or a wake move a plane's vertices as a function of `t`. Water and bare ice get most of their look from the sky they reflect, so set the sky first and give them `film.mirrorFloor`.
+
+## A surface of your own
+
+If the library lacks a surface (moss, bark, rust, lava, carpet), write it the way the library's own are written: noise fields in, one function that sets color, height and roughness together, a material out. The helpers are exported from `materials.js`:
+
+```js
+import { field, speckle, bake, standard, hex } from "./materials.js";
+
+function moss({ tint = 0x4a6a2a, tile = 1.5, size = 512 } = {}) {
+  const lump = field(size, 8, 4, 1);          // tileable noise 0..1: (size, cells across the tile, octaves, seed)
+  const fuzz = field(size, 90, 2, 2);
+  const c = hex(tint);                        // the color as [r, g, b]
+  const maps = bake(size, (x, y, p) => {      // called once per pixel; fill in p
+    const i = y * size + x;
+    const tone = 0.6 + lump[i] * 0.5 + fuzz[i] * 0.15;
+    p.r = c[0] * tone;
+    p.g = c[1] * tone;
+    p.b = c[2] * tone;
+    p.h = lump[i] * 0.7 + fuzz[i] * 0.3;      // height: the bump comes from this
+    p.rough = 0.85 + fuzz[i] * 0.1;           // p.metal = 1 for bare metal
+  });
+  return standard(maps, { tile, normalScale: 0.6 });
+}
+const MOSS = moss();                          // build once, at the top of scene.js, never per frame
+```
+
+`field(size, period, octaves, seed, persistence, periodY)` gives broad shapes at a small `period` and grain at a large one; a `periodY` different from `period` stretches it into fibers or streaks. `speckle(size, cells, chance, minRadius, maxRadius, seed)` scatters round spots (pits, pebbles, flakes). Do not threshold noise to draw cracks or veins: it gives worm shapes. `size` is the texture size in pixels: 512 for small things, 1024 for ground and walls.
 
 ## Light reveals the material
 

@@ -52,6 +52,17 @@ Recipes:
 | Studio product | Soft white from above, wide penumbra | Thin rim light from behind | Clean product presentation |
 | Single spot | Narrow angle, from above, dark background | None or very little | Dramatic, single message |
 
+The helpers that make natural light, with their options:
+
+| Helper | Options | Notes |
+|---|---|---|
+| The sun | A `THREE.DirectionalLight` with `castShadow`; set `shadow.camera` `left/right/top/bottom/near/far` to cover the set, `shadow.mapSize` 2048, `shadow.bias` about −0.0005 | The examples show the full setup |
+| `film.softLight(light, size)` | `size` in meters: the width of the source | Gives the sun or a lamp a real edge: shadows soften with distance from the caster |
+| `film.skyDome({ zenith, horizon, intensity, center, radius })` | Two colors, `intensity` 1.4–2.6, `center` and `radius` (meters) of the area it lights | Sky light with contact shadows. Set `radius` to just cover the action: 1 for a tabletop, 50 for a street |
+| `film.skyBackdrop({ zenith, horizon, low, sunDir, sunColor, clouds })` | Three colors from top to below the horizon, the sun's direction, `clouds` 0–1 | The visible sky, and what reflections see |
+| `film.bakeEnvironment(position, intensity)` | Where to capture from, strength 0.25–0.5 | Call it once, after the set is built. Paint, glass, chrome and water then reflect the set |
+| `film.mirrorFloor(mesh, { height, strength })` | `height`: the y of the surface | Real reflections on a flat surface. Only smooth areas mirror (roughness below about 0.6): puddles, bare ice, water, polished floors. One height per film: the first call sets it, so the reflecting surfaces must share one level |
+
 A scene comes alive when the light changes over time. Raise the exposure on a beat, slide the blinds, or light the room when the screen turns on. Every light change must be tied to an event.
 
 A warm key light looks real with cool shadows. `shadowTint: [0.86, 0.94, 1.12]` and `highlightTint: [1.05, 1.0, 0.94]` are a good starting point.

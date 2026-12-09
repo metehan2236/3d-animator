@@ -28,7 +28,8 @@ script.lines ??= [];
 const soundPath = (file) => [join(project, "assets", "sfx", file), join(project, "assets", file), join(project, file)].find((c) => existsSync(c));
 {
   const named = [...(script.beds ?? []), ...(script.sfx ?? [])].map((cue) => cue.file).filter((file) => !soundPath(file));
-  if (script.music?.file && !existsSync(join(project, script.music.file))) named.push(script.music.file);
+  const musicFile = script.music ? script.music.file ?? "assets/music.wav" : null;
+  if (musicFile && !existsSync(join(project, musicFile))) named.push(musicFile);
   const missing = [...new Set(named)];
   if (missing.length) {
     console.error(`${missing.length} sound file(s) named in script.json are not in the project:\n  ${missing.join("\n  ")}`);

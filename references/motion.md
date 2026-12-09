@@ -7,7 +7,7 @@ Read this when making a film with motion. The code is in `assets/rig/actors.js`,
 Before camera and materials, settle the question of who, where and when. Only then can you prevent collisions.
 
 1. **Pin the main event in time:** Fix the moment that is the heart of the film (`BRAKE_T`, `STOP_T`). Compute everything else backward from it. The taxi's start point comes out of the brake moment and the place where it stops; it is not guessed by hand.
-2. **Check the paths:** Pedestrians must not pass through the stairs, the runner through the car, or the camera through an object. Look from above with `snapshot --angle top`.
+2. **Check the paths:** Pedestrians must not pass through the stairs, the runner through the car, or the camera through an object. Look from above: add `film.overhead({ center: [x, 0, z], height: 25 })` as the last camera call in `scene.js`, snapshot the key moments, then remove it.
 3. **Give every event a cause:** The ball drops, the courier swerves, the taxi brakes, the birds take off. Random motion is noise; motion with a cause is story.
 4. **Keep the background alive:** People walking, cars passing, trees swaying. But slow and small enough not to distract in the wide shot.
 
@@ -124,12 +124,14 @@ film.onUpdate((t) => drive.update(t));
 | Tool | Job |
 |---|---|
 | `bounces([[t, [x,y,z]], ...])` | Write only the contact moments; gravity fills in the arcs. `.impact(t)` for squash and sound |
-| `film.burst({ at, origin, count, speed, up, life, color })` | Water, sparks, dust. Each particle is a ballistic curve |
+| `film.burst({ at, origin, count, speed, up, dir, spread, life, stagger, gravity, floor, color, size, seed })` | Water, sparks, dust. Each particle is a ballistic curve. `origin` is `[x, y, z]` or a function of `t` (the cloud then travels with it); `speed` and `up` are `[min, max]` in m/s, sideways and upward; `dir` is an `[x, z]` velocity added to every particle; `stagger` spreads the launch over that many seconds; particles vanish after `life` seconds or below `floor` |
 | `film.sparks({ count })` | Small moving bright points |
 | `springTrack(input, opts)` | Overshoot and oscillation: suspension, a bouncing sign, a swinging lamp |
 | `speedProfile(keys)` | Speed, distance and acceleration |
 
 Keep water and dust particles dull (`color` 0.3–0.5). If they are bright they look like white dots.
+
+Particles add light to what is behind them, so they show against a dark or mid-toned background and disappear against snow, sand or a bright sky. On a bright ground, frame the spray against something darker (the subject, a shadow, the water), or build it from a few small meshes whose positions are a function of `t`.
 
 ## Camera on a moving subject
 

@@ -15,7 +15,7 @@ const film = createFilm({
   bloom: { strength: 0.1, radius: 0.5, threshold: 1.2 },
 });
 const { scene } = film;
-film.skyBackdrop({ clouds: 0.3, low: 0x4a4640 });
+film.skyBackdrop({ clouds: 0.3, zenith: 0x5f8fd0, horizon: 0xb9cde6, low: 0x8fa3bd });
 const ground = skinned(new THREE.PlaneGeometry(14, 10).rotateX(-Math.PI / 2), M.asphalt({ wet: 0.6, puddles: 0.8 }), { shadow: false });
 scene.add(ground);
 film.mirrorFloor(ground);
@@ -34,11 +34,12 @@ const swatches = [
   M.brick(), M.plaster(), M.concrete(), M.pavers(), M.wood(), M.paintedMetal(), M.brushedMetal(),
   M.carPaint({ color: 0xd9a400 }), M.carPaint({ color: 0x8a1420, flake: 0.8 }), M.chrome(), M.glass({ opacity: 1 }), M.plastic(),
   M.tyre(), M.denim(), M.knit(), M.cotton(), M.nylon(), M.leather(), M.skin(), M.hair(), M.rubberBall(),
+  M.snow(), M.ice(), M.water(), M.sand(), M.grass(), M.rock(), M.soil(),
 ];
 const cols = 7;
 swatches.forEach((mat, i) => {
   const x = ((i % cols) - (cols - 1) / 2) * 1.02;
-  const z = (Math.floor(i / cols) - 1) * -0.95;
+  const z = (Math.floor(i / cols) - 1.5) * -0.95;
   const big = mat.userData.tile >= 0.3;
   // Surfaces with a large tile sit on a slab, fine ones on a ball, so each reads at a useful scale.
   const geo = big ? new THREE.BoxGeometry(0.72, 0.72, 0.72) : new THREE.SphereGeometry(0.36, 64, 48);
@@ -53,7 +54,7 @@ swatches.forEach((mat, i) => {
   scene.add(mesh);
 });
 
-film.setShots([{ at: 0, pos: [[0, 3.6, 7.2]], look: [[0, 0.3, 0.1]], lens: 35, fstop: 22, shake: 0 }]);
+film.setShots([{ at: 0, pos: [[0, 4.3, 7.9]], look: [[0, 0.3, 0.1]], lens: 35, fstop: 22, shake: 0 }]);
 film.look.exposure = 0.9;
 film.look.vignette = 0.12;
 film.look.grain = 0.004;
