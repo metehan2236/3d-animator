@@ -1,8 +1,11 @@
 // Turnaround studio: look at a new model alone, from six sides, before it goes into the film.
 //
-// 1. Keep the model in its own file, hero.js, so the film and this studio build the same thing:
+// 1. Keep the model in its own file, so the film and this studio build the same thing:
 //      export function buildHero() { ...; return { root, update(t) {} }; }
-//    `root` is an Object3D at real scale, standing on y = 0 and facing +Z. `update` is optional.
+//    `root` is an Object3D at real scale, facing +Z. `update` is optional. The studio floor is
+//    put under the model's lowest point, wherever its origin is.
+//    For a module with another name, change the import below:
+//      import { buildBoat as buildHero } from "./boat.js";
 // 2. Copy this file into the project (next to hero.js and the rig files).
 // 3. In index.html, change "./scene.js" to "./turnaround.js" in the last <script> tag.
 // 4. npx hyperframes snapshot --at 0.5,1.5,2.5,3.5,4.5,5.5 --no-end --timeout 240000
@@ -28,7 +31,8 @@ const { scene } = film;
 scene.add(hero.root);
 
 // A neutral studio scaled to the model: one sun, sky light, a plain floor to catch the contact shadow.
-const floor = skinned(new THREE.CircleGeometry(size * 8, 64).rotateX(-Math.PI / 2), M.concrete({ tint: 0xb4b6ba }), { shadow: false });
+const floor = skinned(new THREE.CircleGeometry(size * 8, 64).rotateX(-Math.PI / 2), M.concrete({ tint: 0xb4b6ba, tile: Math.max(3, size * 2) }), { shadow: false });
+floor.position.y = bounds.min.y;
 scene.add(floor);
 const sun = new THREE.DirectionalLight(0xfff1dc, 3);
 sun.position.set(mid.x - size * 3, mid.y + size * 5, mid.z + size * 4);

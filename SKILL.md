@@ -18,11 +18,12 @@ The project format is HyperFrames. For composition rules, `hyperframes-core` app
 | People, vehicle or object motion, action, story | `assets/example-street-film/` | `references/motion.md` |
 | Voiceover narration, concept explanation, promo | `assets/example-chip-film/` | `references/film-grammar.md` |
 | An animal, creature, mascot or any hero the kit does not ship | `assets/example-creature-film/` | `references/modeling.md`, `references/motion.md` |
+| A landscape, weather, water, or a set and props built from scratch | `assets/example-lake-film/` | `references/extending.md` |
 | A mix | Take the closest one and add what the others do | All that apply |
 
 Always read: `references/materials.md`, `references/craft.md`, `references/sound.md`.
 
-**Keep the structure; rewrite the content from scratch for the subject.** Do not carry the example's street, ball, chip or cat into new work. If a reference video is provided, learn its technique; do not copy its script or its edit. Sections of `scene.js`: set, actors, choreography, camera, look.
+**Keep the structure; rewrite the content from scratch for the subject.** Do not carry the example's street, ball, chip, cat or lake into new work. If a reference video is provided, learn its technique; do not copy its script or its edit. Sections of `scene.js`: set, actors, choreography, camera, look.
 
 **The subject is not in the kit? Model it.** The kit ships people, a cat, a dog, a fox, a car, a van and a bicycle. A whale, a robot, a dragon, a sneaker or a rocket is modeled for the film, in code: hard-edged things from Three.js primitives with `M.*` materials, soft and living things with `sculpt`, `createRig` and `fur`. `references/modeling.md` has the routes, a worked example and the turnaround check every new model gets before it is filmed. Do not tell the user a subject is unsupported, and do not swap it for one the kit has.
 
@@ -58,7 +59,7 @@ If no format is requested, use **16:9 1920×1080**. For a vertical Reel, set up 
 npx hyperframes init <name> --resolution landscape --non-interactive
 ```
 
-Copy all files under `assets/rig/` and the files of the chosen example into the project root. The example's `index.html`, `scene.js` and `script.json` are the starting point: keep the structure, rewrite the content.
+Copy all files under `assets/rig/` and the files of the chosen example into the project root. (`init` also writes `AGENTS.md` and `CLAUDE.md` that point at HyperFrames' own skills. Leave them; this workflow is the one to follow.) The example's `index.html`, `scene.js` and `script.json` are the starting point: keep the structure, rewrite the content.
 
 The film's length is written in four places; change them together: `data-duration` on `#root` and on `<audio>` in `index.html`, `DURATION` in `scene.js`, and `"duration"` in `script.json`. `scene.js` imports `captions.generated.js`, which `build-audio.mjs` writes in the next step, so the page does not load until that step has run once.
 
@@ -96,6 +97,8 @@ Point the `HYPERFRAMES_PYTHON` environment variable at this `python` executable.
 
 ### 4. Scene
 
+A hero the kit does not ship is modeled first, in its own file, and checked in the turnaround studio (`assets/turnaround/`, `references/modeling.md`) before the set is built around it.
+
 | Tool | Job |
 |---|---|
 | `createFilm({canvas, width, height, fps, samples, bloom, environment, background})` | Render chain |
@@ -104,18 +107,19 @@ Point the `HYPERFRAMES_PYTHON` environment variable at this `python` executable.
 | `film.onUpdate(t => ...)` | Object and character motion. Called once per subframe. Every module may add its own; all of them run |
 | `film.onFrame(T => ...)` | Light, `look` and mode decisions. Once per frame |
 | `film.look` | `exposure`, `saturation`, `contrast`, `blackPoint`, `lift`, `shadowTint`, `midTint`, `highlightTint`, `flash`, `grain`, `vignette`, `aberration`, `fade`, `invert`, `bloom`, `stylize` |
-| `film.overhead({center, height})`, `film.turnaround({center, radius})` | Check views, removed before the render: straight down on the set; six views around a model |
+| `film.overhead({center, height, lens})`, `film.turnaround({center, radius})` | Check views, removed before the render: straight down on the set; six views around a model. They keep the film's light and grade: for a night or dusk film raise the exposure while checking |
 | `film.skyDome`, `film.softLight`, `film.skyBackdrop`, `film.bakeEnvironment` | Natural light and reflections. Options are in `references/craft.md`, under Light |
-| `film.mirrorFloor(mesh)` | Real reflections for wet ground, ice and water |
-| `film.sunThroughBlinds`, `film.shaft`, `film.dust`, `film.burst`, `film.sparks`, `film.screen`, `film.wire` | Effects and detail |
+| `film.mirrorFloor(mesh, {height, strength, resolution})` | Real reflections for wet ground, ice and water (`references/craft.md`) |
+| `film.sunThroughBlinds`, `film.shaft`, `film.dust`, `film.burst`, `film.sparks`, `film.screen`, `film.wire` | Effects and detail. Signatures are in `references/craft.md`, under Effects |
 | `M.*`, `skinned`, `boxUV` | Materials (`references/materials.md`) |
 | `createCharacter`, `walker`, `createCar`, `driver`, `createBicycle`, `rider`, `loadRigged` | People and vehicles (`references/motion.md`) |
 | `createQuadruped`, `prowler`, `quadGaitForSpeed`, `SPECIES` | Cats, dogs, foxes and animals built like them, with fur (`references/motion.md`) |
 | `sculpt`, `chain`, `createRig`, `fur` | Any soft or living subject: a skin from balls and limbs, a skeleton with IK, a coat (`references/modeling.md`) |
-| `terrain`, `instances`, `waterSurface`, `fbm2`, `noise2` (`world.js`) | Ground with relief, many copies of one thing, water that moves (`references/extending.md`) |
-| `film.stream({origin, area, count, life, velocity, ...})` | A steady flow of particles: rain, snow, embers, bubbles, a trail |
+| `terrain`, `instances`, `waterSurface`, `fbm2`, `noise2` (`world.js`) | Ground with relief, coloured by height and slope; many copies of one thing; water that moves (`references/extending.md`) |
+| `film.stream({origin, area, count, life, velocity, streak, ...})` | A steady flow of particles: rain, snow, embers, bubbles, a trail (`references/extending.md`) |
 | `loadModel(url, {scale, clip})` | An imported `.glb` or `.gltf`, static or rigged |
-| `speedProfile`, `groundPath`, `bounces`, `springTrack`, `track`, `noise1`, `rng`, `EASE` | Motion helpers |
+| `rbox(w, h, d, radius, material)`, `canvasTexture(w, h, draw)`, `clamp01` (`film-rig.js`) | A box with rounded edges, as a mesh; a texture painted with the 2D canvas API (`draw(ctx, w, h)`); a clamp to 0–1 |
+| `speedProfile`, `groundPath`, `bounces`, `springTrack`, `track`, `noise1`, `rng`, `EASE` | Motion helpers. `EASE` holds `linear`, `inOutSine`, `inCubic`, `outCubic`, `inOutCubic`, `inOutQuint`, `outExpo`, `inExpo` and `outBack`; a shot's `ease` takes the same names |
 | `addCaptions(tl, el, LINES)` | Word-by-word captions |
 
 The camera draws nothing farther than `film.camera.far`, 60 m by default. `skyBackdrop` raises it far enough to show the sky; for distant objects set it yourself (`film.camera.far = 900`).
@@ -126,7 +130,7 @@ The camera draws nothing farther than `film.camera.far`, 60 m by default. `skyBa
 
 A newly modeled hero gets a turnaround first, alone on a plain background. `assets/turnaround/` is a ready studio that shows it from six sides (`references/modeling.md`).
 
-Set `SAMPLES = 4` and take a frame from every beat of the film. Take no fewer than 15 frames. `setTextureScale(SAMPLES < 16 ? 0.5 : 1)` shortens test times considerably, because every render worker generates all textures from scratch:
+Set `SAMPLES = 4` and take a frame from every beat of the film. Take about one frame per second of film and at least two per shot: 15 or more for a 30 s film. `setTextureScale(SAMPLES < 16 ? 0.5 : 1)` shortens test times considerably, because every render worker generates all textures from scratch:
 
 ```bash
 npx hyperframes check
@@ -136,9 +140,9 @@ npx hyperframes check
 npx hyperframes snapshot --at <t1>,<t2>,... --timeout 240000
 ```
 
-Frames go to `.hyperframes/artifacts/snapshots/<id>/` with a contact sheet; `-o <dir>` picks the folder and `--no-end` leaves out the extra end frame. To check paths and collisions from above, add `film.overhead({ center: [x, 0, z], height: 25 })` as the last camera call in `scene.js`, snapshot, and remove it. (`snapshot --angle top` only tilts the finished picture; it is not a view from above.) On Windows, `check` may print `THREE.WebGLProgram: Program Info Log` with `warning X4122` or `X4008`: shader-compiler noise, not an error.
+Frames go to `.hyperframes/artifacts/snapshots/<id>/` with a contact sheet (`contact-sheet.jpg`, or `contact-sheet-1.jpg`, `contact-sheet-2.jpg` when there are many frames); `-o <dir>` picks the folder and `--no-end` leaves out the extra end frame. To check paths and collisions from above, add `film.overhead({ center: [x, 0, z], height: 25 })` as the last camera call in `scene.js`, snapshot, and remove it. (`snapshot --angle top` only tilts the finished picture; it is not a view from above.) On Windows, `check` may print `THREE.WebGLProgram: Program Info Log` with `warning X4122` or `X4008`: shader-compiler noise, not an error.
 
-At `SAMPLES` 1–4, sky light and focus are misleading: shadows look hard and out-of-focus areas break into dots. Make material and lighting decisions at 16.
+At `SAMPLES` 1–4, sky light and focus are misleading: shadows look hard and out-of-focus areas break into dots. Make material and lighting decisions at 16, and judge rain, embers and dust there too.
 
 Open the frames and look at them. **Materials:** is the bump exaggerated, is there stretching, does every surface have texture? **Framing:** is the subject or a head cut off, does each shot's job read? **Light:** direction, contact shadow, blown-out highlights. **Motion:** foot sliding, objects passing through each other, objects hanging in the air. **Text:** are the captions legible on a light background?
 

@@ -39,7 +39,10 @@ export function fbm2(x, z, { octaves = 4, gain = 0.5, lacunarity = 2, seed = 0, 
 // and call it again to stand things on the ground: `mesh.heightAt(x, z)`.
 // The material is mapped from above at its real scale, so very steep faces stretch: build cliffs
 // and boulders as separate geometry with `skinned`.
-export function terrain({ size = [40, 40], center = [0, 0], segments = 160, height = () => 0, material = null, tile = null } = {}) {
+// `tint(x, z, y, up)` returns a color for each point that multiplies the material: grass low down,
+// rock where it is steep, snow up high. `up` is 1 on flat ground and falls toward 0 on a cliff.
+// It multiplies, so give it a pale material to work on.
+export function terrain({ size = [40, 40], center = [0, 0], segments = 160, height = () => 0, material = null, tile = null, tint = null } = {}) {
   const [w, d] = size;
   const sx = Math.max(2, Math.round(segments));
   const sz = Math.max(2, Math.round((segments * d) / w));
@@ -54,7 +57,22 @@ export function terrain({ size = [40, 40], center = [0, 0], segments = 160, heig
     uv.setXY(i, x / scale, z / scale);
   }
   geometry.computeVertexNormals();
-  const mesh = new THREE.Mesh(geometry, material ?? new THREE.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 0.9 }));
+  let surface = material ?? new THREE.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 0.9 });
+  if (tint) {
+    const normal = geometry.attributes.normal;
+    const colors = new Float32Array(pos.count * 3);
+    const color = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      color.set(tint(pos.getX(i), pos.getZ(i), pos.getY(i), normal.getY(i)));
+      colors[i * 3] = color.r;
+      colors[i * 3 + 1] = color.g;
+      colors[i * 3 + 2] = color.b;
+    }
+    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    surface = surface.clone(); // the library hands out shared materials
+    surface.vertexColors = true;
+  }
+  const mesh = new THREE.Mesh(geometry, surface);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.heightAt = height;

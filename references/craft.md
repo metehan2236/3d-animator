@@ -58,10 +58,25 @@ The helpers that make natural light, with their options:
 |---|---|---|
 | The sun | A `THREE.DirectionalLight` with `castShadow`; set `shadow.camera` `left/right/top/bottom/near/far` to cover the set, `shadow.mapSize` 2048, `shadow.bias` about −0.0005 | The examples show the full setup |
 | `film.softLight(light, size)` | `size` in meters: the width of the source | Gives the sun or a lamp a real edge: shadows soften with distance from the caster |
-| `film.skyDome({ zenith, horizon, intensity, center, radius })` | Two colors, `intensity` 1.4–2.6, `center` and `radius` (meters) of the area it lights | Sky light with contact shadows. Set `radius` to just cover the action: 1 for a tabletop, 50 for a street |
-| `film.skyBackdrop({ zenith, horizon, low, sunDir, sunColor, clouds })` | Three colors from top to below the horizon, the sun's direction, `clouds` 0–1 | The visible sky, and what reflections see |
-| `film.bakeEnvironment(position, intensity)` | Where to capture from, strength 0.25–0.5 | Call it once, after the set is built. Paint, glass, chrome and water then reflect the set |
-| `film.mirrorFloor(mesh, { height, strength })` | `height`: the y of the surface | Real reflections on a flat surface. Only smooth areas mirror (roughness below about 0.6): puddles, bare ice, water, polished floors. One height per film: the first call sets it, so the reflecting surfaces must share one level |
+| `film.skyDome({ zenith, horizon, intensity, center, radius, mapSize, minElevation })` | Two colors, `intensity` 1.4–2.6, `center` and `radius` (meters) of the area it lights | Sky light with contact shadows. Set `radius` to just cover the action: 1 for a tabletop, 50 for a street |
+| `film.skyBackdrop({ zenith, horizon, low, sunDir, sunColor, clouds, radius })` | Three colors from top to below the horizon, the sun's direction as `[x, y, z]` pointing at the sun, `radius` in meters (400; put it beyond the farthest hill), `clouds` 0–1 | The visible sky, and what reflections see |
+| `film.bakeEnvironment(position, intensity, { far })` | Where to capture from, strength 0.25–0.5, and how far it sees (30 m) | Call it once, after the set is built. Paint, glass, chrome and water then reflect the set | It sees `far` meters: for an open landscape pass a `far` beyond the sky backdrop (`{ far: 1000 }`), or reflections show neither sky nor hills.
+| `film.mirrorFloor(mesh, { height, strength, resolution })` | `height`: the y of the surface | Real reflections on a flat surface. Only smooth areas mirror (roughness below about 0.6): puddles, bare ice, water, polished floors. One height per film: the first call sets it, so the reflecting surfaces must share one level |
+
+**Outdoors at dusk or dawn.** The sun is low and usually behind what the camera looks at, so the near sides of things face away from it. Three lights carry the shot: the low warm sun for rims and long shadows, `skyDome` at 2–2.4 for everything else, and a weak cool `DirectionalLight` (0.6–0.9) from the camera side, or sails, faces and tree fronts go black. `assets/example-lake-film/` is lit this way.
+
+### Effects
+
+| Helper | Options | Notes |
+|---|---|---|
+| `film.sunThroughBlinds({ from, to, color, intensity, angle, penumbra, slats, slatFill })` | `from` and `to` as `[x, y, z]`; `slats` is how many | A spotlight that throws the stripes of a window blind |
+| `film.shaft({ from, to, width, color, opacity })` | Two points, width in meters | A soft glowing beam in the air. Returns `{ group, material }`; it lights nothing by itself. To make it turn, see `references/extending.md` |
+| `film.dust({ count, center, size, seed, pointSize, color })` | `size` is the `[x, y, z]` box around `center` | Motes hanging in the light |
+| `film.sparks({ count, color, size })` | | Raw glowing points you place yourself: returns `{ points, set(i, x, y, z), commit() }`. `film.burst` and `film.stream` are built on it |
+| `film.burst({ at, origin, ... })` | `references/motion.md` | One splash, impact or puff at a moment |
+| `film.stream({ origin, area, ... })` | `references/extending.md` | A steady flow: rain, snow, embers |
+| `film.screen(w, h, draw, { glow })` | `draw(ctx, T, w, h)` paints a 2D canvas every frame | A screen that plays: returns `{ material, texture }` for the display's mesh |
+| `film.wire` | `active`, `x`, `band` set from `film.onFrame` | A wireframe band sweeping along +x, as in the chip example |
 
 A scene comes alive when the light changes over time. Raise the exposure on a beat, slide the blinds, or light the room when the screen turns on. Every light change must be tied to an event.
 

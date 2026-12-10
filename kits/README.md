@@ -13,6 +13,6 @@ kits/<name>/
 ```
 
 Rules a kit follows are in `references/extending.md`: a pure function of time, real scale,
-one module, checked alone in the turnaround studio.
+one module, checked alone in the turnaround studio (change its one import: `import { build<Name> as buildHero } from "./<name>.js";`).
 
 Your own kits live only on your machine unless you send them upstream (`CONTRIBUTING.md`).

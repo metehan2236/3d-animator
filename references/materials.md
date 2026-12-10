@@ -42,7 +42,9 @@ The code is in `assets/rig/materials.js`. It needs no image files and no license
 | Rock | `M.rock` | `strata` 0 boulder to 1 layered cliff, `tint` |
 | Soil | `M.soil` | `wet` 0 dry to 1 mud, `tint` |
 
-Calling again with the same parameters returns the same material, at no extra cost. A different `seed` gives a different pattern: for two buildings side by side, change the brick `seed` value. Every function also takes `tile` (meters per repeat) and `seed`.
+Calling again with the same parameters returns the same material, at no extra cost. A different `seed` gives a different pattern: for two buildings side by side, change the brick `seed` value. Every function also takes `tile` (meters per repeat) and `seed`, and nearly all take `tint`, the base color. The materials are shared: to change one for a single object (`side`, `transparent`), `clone()` it first.
+
+`skinned(geometry, material, { tile, offset, shadow })` returns a mesh with the material at its real scale, casting and receiving shadows unless `shadow: false`. `boxUV(geometry, tile, offset)` does the mapping alone and returns the geometry, for `instances` or your own mesh.
 
 Nature surfaces are ground cover seen from standing height. Grass has no blades and water does not move: for a shot at ground level add real geometry on top (tufts, pebbles, drifts), and for waves or a wake move a plane's vertices as a function of `t`. Water and bare ice get most of their look from the sky they reflect, so set the sky first and give them `film.mirrorFloor`.
 

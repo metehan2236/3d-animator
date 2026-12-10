@@ -20,6 +20,7 @@ You describe the film in plain words. Claude plans the shots, models the subject
   - `assets/example-street-film`: a street scene with people, a taxi, a bicycle and a ball.
   - `assets/example-chip-film`: a narrated film, "Inside an AI chip".
   - `assets/example-creature-film`: a cat on a spacewalk. No voiceover, no downloads, no Python; the quickest one to render.
+  - `assets/example-lake-film`: a sailboat on a mountain lake at dusk as the rain starts. Built only from the open blocks: terrain, instanced trees, moving water, rain. No voiceover, no downloads, no Python.
   - `assets/material-swatches`: every material on one sheet.
 
 ## Installation

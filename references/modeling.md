@@ -20,7 +20,7 @@ Most heroes mix routes: a robot is hard parts on a `createRig` skeleton; an astr
 
 A new model is checked alone before it goes into the film: six frames around it from close up, plus one of each part that will be in close-up (face, hands, the join between two parts). `assets/turnaround/` is the studio for this:
 
-1. Write the model in its own file, `hero.js`, exporting `buildHero()` that returns `{ root, update(t) }`. The film's `scene.js` imports the same function, so the studio and the film show the same model. `assets/turnaround/hero.js` is a small working example.
+1. Write the model in its own file, `hero.js`, exporting `buildHero()` that returns `{ root, update(t) }`. The film's `scene.js` imports the same function, so the studio and the film show the same model. `assets/turnaround/hero.js` is a small working example. A module with another name works by changing the studio's one import: `import { buildBoat as buildHero } from "./boat.js";`. The studio puts its floor under the model's lowest point, wherever its origin is.
 2. Copy `assets/turnaround/turnaround.js` into the project and point the last `<script>` of `index.html` at it instead of `scene.js`.
 3. `npx hyperframes snapshot --at 0.5,1.5,2.5,3.5,4.5,5.5 --no-end --timeout 240000` gives front, front three-quarter, side, back three-quarter, back and top. The studio sizes its light, floor and camera to the model.
 4. Fix and repeat until every view holds up, then point `index.html` back at `scene.js`.

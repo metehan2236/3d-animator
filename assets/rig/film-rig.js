@@ -457,7 +457,7 @@ export function createFilm({
   const sampleHooks = [];
 
   // ---------- planar mirror, for wet ground and water ----------
-  const mirrors = { list: [], rt: null, camera: null, matrix: new THREE.Matrix4(), height: 0 };
+  const mirrors = { list: [], skip: [], rt: null, camera: null, matrix: new THREE.Matrix4(), height: 0 };
   const mirrorView = new THREE.Vector3();
   const mirrorTarget = new THREE.Vector3();
   const mirrorForward = new THREE.Vector3();
@@ -482,7 +482,9 @@ export function createFilm({
     v.updateProjectionMatrix();
     v.updateMatrixWorld(true);
     mirrors.matrix.copy(MIRROR_BIAS).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
-    for (const m of mirrors.list) m.visible = false;
+    // The mirror is drawn once per frame, so things that exist one subframe at a time stay out of it.
+    const hidden = [...mirrors.list, ...mirrors.skip].filter((m) => m.visible);
+    for (const m of hidden) m.visible = false;
     const planes = r.clippingPlanes;
     r.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -h)];
     const prevTarget = r.getRenderTarget();
@@ -491,7 +493,7 @@ export function createFilm({
     r.render(scene, v);
     r.setRenderTarget(prevTarget);
     r.clippingPlanes = planes;
-    for (const m of mirrors.list) m.visible = true;
+    for (const m of hidden) m.visible = true;
   }
 
   // Add real reflections to a flat ground mesh. Smooth areas of its roughness map reflect
@@ -957,7 +959,12 @@ export function createFilm({
       if (loops < 0 || born > to) return false;
       const age = flown + ahead;
       // Each flight of each particle draws its own numbers, so the flow never repeats.
-      const pick = (k) => hash1(i * 12.9898 + loops * 78.233 + k * 37.719 + seed * 0.618) - 0.5;
+      // An integer hash: sums of sines line particles up in columns.
+      const pick = (k) => {
+        let n = (Math.imul(i + 1, 374761393) + Math.imul(loops + 7, 668265263) + Math.imul(k * 97 + Math.round(seed * 131) + 1, 1274126177)) | 0;
+        n = Math.imul(n ^ (n >>> 13), 1274126177);
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967296 - 0.5;
+      };
       const o = originAt(born);
       const turn = pick(6) * Math.PI * 2;
       p[0] = o[0] + pick(0) * area[0] + (velocity[0] + pick(3) * 2 * spread) * age + (sway ? sway * Math.sin(age * 1.7 + turn) : 0);
@@ -979,20 +986,22 @@ export function createFilm({
     const positions = new Float32Array(count * 6);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(...color), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    // Each subframe draws the piece the particle travels until the next one, so the pieces join
+    // into one streak that also follows the camera's own motion. A pixel of the streak is lit in
+    // one subframe out of all of them: the color is raised to make up for it.
+    const pieces = Math.max(samples, 1);
+    const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(color[0] * pieces, color[1] * pieces, color[2] * pieces), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     lines.frustumCulled = false;
     scene.add(lines);
-    const exposure = shutter / fps;
-    let drawn = null;
-    ticks.push(() => {
-      if (drawn === frameT) return;
-      drawn = frameT;
+    mirrors.skip.push(lines);
+    const exposure = shutter / fps / pieces;
+    ticks.push((t) => {
       for (let i = 0; i < count; i++) {
-        const shown = locate(i, frameT, 0);
+        const shown = locate(i, t, 0);
         positions[i * 6] = shown ? p[0] : 0;
         positions[i * 6 + 1] = shown ? p[1] : -500;
         positions[i * 6 + 2] = shown ? p[2] : 0;
-        const end = shown && locate(i, frameT, exposure);
+        const end = shown && locate(i, t, exposure);
         positions[i * 6 + 3] = end ? p[0] : positions[i * 6];
         positions[i * 6 + 4] = end ? p[1] : positions[i * 6 + 1];
         positions[i * 6 + 5] = end ? p[2] : positions[i * 6 + 2];
@@ -1047,9 +1056,11 @@ export function createFilm({
   }
 
   // Reflections of the actual set instead of a generic studio. Call once, after building it.
-  function bakeEnvironment(position, intensity = 0.25) {
+  // Captures what lies within `far` meters of `position`. Raise `far` past the sky backdrop
+  // (400 by default) when reflections should show the sky and distant hills.
+  function bakeEnvironment(position, intensity = 0.25, { far = 30 } = {}) {
     const target = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
-    const probe = new THREE.CubeCamera(0.05, 30, target);
+    const probe = new THREE.CubeCamera(0.05, far, target);
     probe.position.set(...position);
     renderer.shadowMap.needsUpdate = true;
     const previous = scene.environmentIntensity;

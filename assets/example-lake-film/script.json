@@ -1,0 +1,22 @@
+{
+  "duration": 10,
+  "voice": "am_michael",
+  "speed": 1,
+  "room": 0.12,
+  "wordTick": 0,
+  "music": {
+    "bpm": 66,
+    "root": "A",
+    "seed": 11,
+    "downbeatAt": 3.6,
+    "gain": 0.55,
+    "duck": 0.5,
+    "energy": [[0, 0.12], [3.6, 0.22], [7, 0.26], [9.4, 0.1]]
+  },
+  "lines": [],
+  "sfx": [
+    { "file": "whoosh-long.wav", "at": 0.1, "gain": 0.16 },
+    { "file": "whoosh.wav", "at": 3.45, "gain": 0.18 },
+    { "file": "whoosh.wav", "at": 6.85, "gain": 0.18 }
+  ]
+}
