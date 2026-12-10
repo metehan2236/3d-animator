@@ -58,7 +58,8 @@ Then restart Claude Code and ask for a film:
 - For realistic people, the film is handed to an AI video tool as a reference. This path has not yet been tested end to end.
 - Fur is short and dense. There is no long hair, mane, feather or cloth simulation. Four-legged animals walk and trot; there is no gallop.
 - A subject modeled in code reads by its silhouette, proportions and materials, not by fine sculpted detail. For a specific real design or a likeness, supply a rigged GLB model.
-- Physics is art-directed, not a real simulation. There is no fluid simulation.
+- Physics is art-directed, not a real simulation. Water is a surface with moving waves, not a fluid: there is no foam, breaking surf or pouring liquid. Fire is its light, coals and embers; flames in close-up are not solved.
+- Generated sound covers music and short effects. There is no generated rain, wind or water sound; those need recordings.
 - The built-in voiceover speaks English and a few other languages. Other languages (Turkish among them) need a voice from an external source.
 - Developed and tested on Windows 11 with Claude Code. The scripts are plain Node.js and ffmpeg and should run on macOS and Linux, but that has not been tested.
 - The street example's sound recordings are not in the repository (see below). It builds with `--skip-missing` until you download them.
