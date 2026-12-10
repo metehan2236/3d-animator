@@ -118,8 +118,8 @@ A pond is one or two waves a few centimeters high; open sea is three or four, up
 const RAIN = { origin: [2, 10, 6], area: [48, 0, 44], life: 1.0, velocity: [1.4, -10, 0], spread: 0.35, floor: 0, streak: true };
 film.stream({ ...RAIN, count: 600, from: 4.2, color: [0.2, 0.23, 0.28], seed: 4 });
 film.stream({ ...RAIN, count: 4200, from: 5.5, color: [0.17, 0.2, 0.25], seed: 5 });
-// Where the drops land on a lake: short-lived points just above the surface.
-film.stream({ origin: [0, 0.03, -10], area: [70, 0, 44], count: 500, life: 0.22, velocity: [0, 0.35, 0], spread: 0.25, gravity: 3, from: 5.5, color: [0.5, 0.58, 0.72], size: 0.035 });
+// Where the drops land on a lake: short-lived specks just above the surface. Keep them small and dim; large ones read as beads.
+film.stream({ origin: [0, 0.03, -10], area: [70, 0, 44], count: 700, life: 0.14, velocity: [0, 0.2, 0], spread: 0.12, gravity: 3, from: 5.5, color: [0.26, 0.3, 0.38], size: 0.012 });
 // Embers rising from a fire.
 film.stream({ origin: [x, y + 0.12, z], area: [0.2, 0.06, 0.2], count: 30, life: 2.8, velocity: [0.12, 0.9, 0], spread: 0.2, sway: 0.14, color: [4.5, 2.0, 0.5], size: 0.007 });
 ```

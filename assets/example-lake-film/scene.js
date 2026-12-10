@@ -218,22 +218,25 @@ const boatX = (t) => -9 + t * 1.5; // 1.5 m/s, a light evening breeze
 // ---------- the camp on the near shore ----------
 const CAMP = [-2.4, 0, 20.6];
 CAMP[1] = ground(CAMP[0], CAMP[2]);
-const coals = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 8).scale(1, 0.35, 1), new THREE.MeshStandardMaterial({ color: 0x120805, emissive: 0xff5a14, emissiveIntensity: 2.2, roughness: 1 }));
+const coals = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 8).scale(1, 0.3, 1), new THREE.MeshStandardMaterial({ color: 0x120805, emissive: 0xff5a14, emissiveIntensity: 2.2, roughness: 1 }));
 coals.position.set(CAMP[0], CAMP[1] + 0.05, CAMP[2]);
 scene.add(coals);
+const logRand = rng(8);
 for (let i = 0; i < 6; i++) {
-  // Logs leaning together: each one is turned around the fire, then tipped inward.
+  // Logs leaning together: each is turned around the fire, then tipped inward from a foot on the
+  // ground. Length and lean differ, so the tips cross past each other instead of meeting in a ring.
   const spoke = new THREE.Group();
   spoke.position.set(CAMP[0], CAMP[1], CAMP[2]);
-  spoke.rotation.y = i * 1.047 + 0.3;
-  const log = skinned(new THREE.CylinderGeometry(0.035, 0.045, 0.52, 8), M.wood({ tint: 0x33221a, planks: 1, gloss: 0 }));
-  log.position.set(0.13, 0.19, 0);
-  log.rotation.z = 0.62;
+  spoke.rotation.y = i * 1.047 + 0.3 + (logRand() - 0.5) * 0.35;
+  const length = 0.44 + logRand() * 0.2, lean = 0.62 + logRand() * 0.24, foot = 0.25 + logRand() * 0.05;
+  const log = skinned(new THREE.CylinderGeometry(0.026 + logRand() * 0.012, 0.042, length, 8), M.wood({ tint: 0x33221a, planks: 1, gloss: 0 }));
+  log.position.set(foot - (length / 2) * Math.sin(lean), (length / 2) * Math.cos(lean) - 0.02, 0);
+  log.rotation.z = lean;
   spoke.add(log);
   scene.add(spoke);
 }
 const fire = new THREE.PointLight(0xff8a3a, 7, 11, 2);
-fire.position.set(CAMP[0], CAMP[1] + 0.22, CAMP[2]);
+fire.position.set(CAMP[0], CAMP[1] + 0.3, CAMP[2]);
 scene.add(fire);
 film.stream({ origin: [CAMP[0], CAMP[1] + 0.12, CAMP[2]], area: [0.2, 0.06, 0.2], count: 30, life: 2.8, velocity: [0.12, 0.9, 0], spread: 0.2, sway: 0.14, color: [4.5, 2.0, 0.5], size: 0.007, seed: 3 });
 
@@ -243,7 +246,7 @@ const RAIN = { origin: [2, 10, 6], area: [48, 0, 44], life: 1.0, velocity: [1.4,
 film.stream({ ...RAIN, count: 600, from: T_RAIN, color: [0.2, 0.23, 0.28], seed: 4 });
 film.stream({ ...RAIN, count: 4200, from: T_RAIN + 1.3, color: [0.17, 0.2, 0.25], seed: 5 });
 // Where the drops land on the lake: short-lived points just above the surface.
-film.stream({ origin: [LAKE[0], 0.03, LAKE[1]], area: [70, 0, 44], count: 500, life: 0.22, velocity: [0, 0.35, 0], spread: 0.25, gravity: 3, from: T_RAIN + 1.3, color: [0.5, 0.58, 0.72], size: 0.035, seed: 6 });
+film.stream({ origin: [LAKE[0], 0.03, LAKE[1]], area: [70, 0, 44], count: 700, life: 0.14, velocity: [0, 0.2, 0], spread: 0.12, gravity: 3, from: T_RAIN + 1.3, color: [0.26, 0.3, 0.38], size: 0.012, seed: 6 });
 
 // ---------- choreography ----------
 film.onUpdate((t) => {
