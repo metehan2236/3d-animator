@@ -38,7 +38,7 @@ const land = terrain({ size: [90, 90], segments: 220, height: ground, material: 
 scene.add(land);
 ```
 
-`height(x, z)` is yours: add a basin for a lake, a flat pad for a house, a ridge with `fbm2(..., { ridged: true })`. Call the same function to stand anything on the ground: `tree.position.set(x, ground(x, z), z)`. `land.normalAt(x, z)` gives the slope. Dividing `x` and `z` by a larger number makes broader hills. The material is mapped from above, so near-vertical faces stretch: build cliffs and boulders as separate geometry.
+`height(x, z)` is yours: add a basin for a lake, a flat pad for a house, a ridge with `fbm2(..., { ridged: true })`. Call the same function to stand anything on the ground: `tree.position.set(x, ground(x, z), z)`. `land.normalAt(x, z)` is the way the ground faces there; `car.quaternion.setFromUnitVectors(car.up, land.normalAt(x, z)); car.rotateY(heading);` lays a car on the slope. Dividing `x` and `z` by a larger number makes broader hills. The material is mapped from above, so near-vertical faces stretch: build cliffs and boulders as separate geometry.
 
 An outdoor set still needs depth: near (grass tufts, a rock, a branch crossing the frame), the action, far (tree line, hills), and the sky. Raise `film.camera.far` for anything beyond 60 m.
 
@@ -68,19 +68,19 @@ scene.add(lake.mesh);
 film.mirrorFloor(lake.mesh, { height: 0 });
 film.onUpdate((t) => {
   lake.update(t);
-  const tilt = lake.tiltAt(bx, bz, t);                                  // a boat riding it
-  boat.position.set(bx, lake.heightAt(bx, bz, t) + 0.06, bz);
-  boat.rotation.set(tilt[0], heading, tilt[1]);
+  boat.position.set(bx, lake.heightAt(bx, bz, t) + 0.06, bz);           // a boat riding it
+  boat.quaternion.setFromUnitVectors(boat.up, lake.normalAt(bx, bz, t)); // lie on the surface
+  boat.rotateY(heading);                                                // then face where it is going
 });
 ```
 
-Wave `height` is crest to trough. A pond is one or two waves a few centimeters high; open sea is three or four, up to a meter, with lengths of 8–40 m. Height above about a seventh of the length looks like jelly. There is no foam, breaking surf or flow around objects: suggest them with `film.burst` at the bow and `film.stream` for spray.
+Wave `height` is crest to trough. A pond is one or two waves a few centimeters high; open sea is three or four, up to a meter, with lengths of 8–40 m. Height above about a seventh of the length looks like jelly. `film.mirrorFloor` reflects in one flat plane, so keep mirrored waves under about 10 cm, or a reflection slides away from the thing that casts it; for bigger waves leave the mirror out and let the water reflect the baked sky (`film.bakeEnvironment`). There is no foam, breaking surf or flow around objects: suggest them with `film.burst` at the bow and `film.stream` for spray.
 
 ### Streams of particles
 
 ```js
-// Rain from 4 s on: many, fast, dim. Motion blur turns the points into streaks.
-film.stream({ origin: [0, 9, 4], area: [30, 0, 30], count: 5000, life: 0.9, velocity: [1.2, -10, 0], spread: 0.3, from: 4, color: [1.0, 1.1, 1.3], size: 0.005 });
+// Rain from 4 s on: many, fast, dim, drawn as streaks, gone at the ground.
+film.stream({ origin: [0, 9, 4], area: [30, 0, 30], count: 5000, life: 0.9, velocity: [1.2, -10, 0], spread: 0.3, from: 4, floor: 0, color: [0.22, 0.25, 0.3], streak: true });
 // Embers rising from a fire.
 film.stream({ origin: [x, y + 0.35, z], area: [0.2, 0.1, 0.2], count: 26, life: 2.4, velocity: [0.15, 1.0, 0], spread: 0.25, sway: 0.12, color: [4.5, 2.0, 0.5], size: 0.006 });
 ```
@@ -94,10 +94,12 @@ film.stream({ origin: [x, y + 0.35, z], area: [0.2, 0.1, 0.2], count: 26, life: 
 | `from`, `to` | When the flow runs, in film seconds |
 | `floor` | Particles below this height are hidden |
 | `color`, `size` | Light, as `[r, g, b]` (above 1 glows through bloom), and size in meters |
+| `streak` | `true` draws each particle as a thin line along what it travels while the shutter is open: rain, sparks off a grinder. `size` does not apply. Use it for anything faster than about 3 m/s, which as points breaks into a row of dots |
+| `seed` | Another number, another arrangement. No two flights of a particle are alike, so a flow does not visibly loop |
 
 A fire in a wide or medium shot is its light more than its flames: a warm `PointLight` whose strength flickers (`glow.intensity = 5 + 3 * noise1(t * 9, 4)`), embers as above, and logs with an emissive material. A close-up of flames themselves is not solved here; keep the fire at a distance or behind something.
 
-Particles add light. They show against anything darker than themselves and vanish against a bright sky, snow or sand: frame rain against trees and shadow, snow against a night sky. Falling snow is `velocity: [0.2, -0.8, 0]`, `sway: 0.15`, `life: 6`. For dark or solid bits (ash, leaves, confetti, gravel) use `instances` with small meshes moved by `t`.
+Particles add light. They show against anything darker than themselves and vanish against a bright daytime sky, snow or sand: frame rain against trees, hills and a dusk or overcast sky, snow against a night sky. Rain reads from a few thousand streaks over the area the camera sees; raise `color` before raising `count`. Falling snow is `velocity: [0.2, -0.8, 0]`, `sway: 0.15`, `life: 6`. For dark or solid bits (ash, leaves, confetti, gravel) use `instances` with small meshes moved by `t`.
 
 ### Imported models and images
 

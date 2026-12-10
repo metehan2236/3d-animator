@@ -942,30 +942,64 @@ export function createFilm({
   // Each particle is born inside `area` around `origin`, flies for `life` seconds and starts again.
   // `origin` may be a function of time: particles then stay where they were born, like a trail.
   // The flow runs between `from` and `to`. Particles are light, like burst: they show against
-  // something darker than themselves. Motion blur turns fast ones into streaks.
-  function stream({ origin = [0, 0, 0], area = [0, 0, 0], count = 200, life = 1.5, velocity = [0, 1, 0], spread = 0.3, gravity = 0, sway = 0, from = 0, to = Infinity, floor = -Infinity, seed = 1, color = [1.3, 1.35, 1.4], size = 0.01 }) {
-    const fx = sparks({ count, color, size });
+  // something darker than themselves. `streak: true` draws each one as a thin line along what it
+  // travels while the shutter is open, which is how fast things (rain, sparks from a grinder) look.
+  function stream({ origin = [0, 0, 0], area = [0, 0, 0], count = 200, life = 1.5, velocity = [0, 1, 0], spread = 0.3, gravity = 0, sway = 0, from = 0, to = Infinity, floor = -Infinity, seed = 1, color = [1.3, 1.35, 1.4], size = 0.01, streak = false }) {
     const r = rng(seed);
-    const items = [];
-    for (let i = 0; i < count; i++) {
-      items.push({ phase: r(), ox: (r() - 0.5) * area[0], oy: (r() - 0.5) * area[1], oz: (r() - 0.5) * area[2], vx: (r() - 0.5) * 2 * spread, vy: (r() - 0.5) * 2 * spread, vz: (r() - 0.5) * 2 * spread, turn: r() * Math.PI * 2 });
-    }
+    const phases = Array.from({ length: count }, () => r());
     const originAt = typeof origin === "function" ? origin : () => origin;
-    ticks.push((t) => {
-      items.forEach((p, i) => {
-        const loops = Math.floor((t - from) / life - p.phase);
-        const age = t - from - (loops + p.phase) * life;
-        const born = t - age;
-        if (loops < 0 || born > to) return fx.set(i, 0, -500, 0);
-        const o = originAt(born);
-        const y = o[1] + p.oy + (velocity[1] + p.vy) * age - 0.5 * gravity * age * age;
-        if (y < floor) return fx.set(i, 0, -500, 0);
-        const wobble = sway ? sway * Math.sin(age * 1.7 + p.turn) : 0;
-        fx.set(i, o[0] + p.ox + (velocity[0] + p.vx) * age + wobble, y, o[2] + p.oz + (velocity[2] + p.vz) * age + (sway ? sway * Math.cos(age * 1.3 + p.turn) : 0));
+    const p = [0, 0, 0];
+    // Where particle i is at time t, `ahead` seconds further along the same flight. False when it is not flying.
+    const locate = (i, t, ahead) => {
+      const loops = Math.floor((t - from) / life - phases[i]);
+      const flown = t - from - (loops + phases[i]) * life;
+      const born = t - flown;
+      if (loops < 0 || born > to) return false;
+      const age = flown + ahead;
+      // Each flight of each particle draws its own numbers, so the flow never repeats.
+      const pick = (k) => hash1(i * 12.9898 + loops * 78.233 + k * 37.719 + seed * 0.618) - 0.5;
+      const o = originAt(born);
+      const turn = pick(6) * Math.PI * 2;
+      p[0] = o[0] + pick(0) * area[0] + (velocity[0] + pick(3) * 2 * spread) * age + (sway ? sway * Math.sin(age * 1.7 + turn) : 0);
+      p[1] = o[1] + pick(1) * area[1] + (velocity[1] + pick(4) * 2 * spread) * age - 0.5 * gravity * age * age;
+      p[2] = o[2] + pick(2) * area[2] + (velocity[2] + pick(5) * 2 * spread) * age + (sway ? sway * Math.cos(age * 1.3 + turn) : 0);
+      return p[1] >= floor;
+    };
+    if (!streak) {
+      const fx = sparks({ count, color, size });
+      ticks.push((t) => {
+        for (let i = 0; i < count; i++) {
+          if (locate(i, t, 0)) fx.set(i, p[0], p[1], p[2]);
+          else fx.set(i, 0, -500, 0);
+        }
+        fx.commit();
       });
-      fx.commit();
+      return fx;
+    }
+    const positions = new Float32Array(count * 6);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(...color), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    lines.frustumCulled = false;
+    scene.add(lines);
+    const exposure = shutter / fps;
+    let drawn = null;
+    ticks.push(() => {
+      if (drawn === frameT) return;
+      drawn = frameT;
+      for (let i = 0; i < count; i++) {
+        const shown = locate(i, frameT, 0);
+        positions[i * 6] = shown ? p[0] : 0;
+        positions[i * 6 + 1] = shown ? p[1] : -500;
+        positions[i * 6 + 2] = shown ? p[2] : 0;
+        const end = shown && locate(i, frameT, exposure);
+        positions[i * 6 + 3] = end ? p[0] : positions[i * 6];
+        positions[i * 6 + 4] = end ? p[1] : positions[i * 6 + 1];
+        positions[i * 6 + 5] = end ? p[2] : positions[i * 6 + 2];
+      }
+      geo.attributes.position.needsUpdate = true;
     });
-    return fx;
+    return { lines };
   }
 
   function shaft({ from, to, width = 0.7, color = 0xffa45c, opacity = 0.3 }) {

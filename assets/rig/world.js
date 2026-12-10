@@ -96,7 +96,7 @@ export function instances(geometry, material, count) {
 }
 
 // A water surface that moves: a sum of travelling waves. Call `update(t)` from film.onUpdate.
-// `heightAt(x, z, t)` and `tiltAt(x, z, t)` give the surface under a boat, a buoy or a duck.
+// `heightAt(x, z, t)` and `normalAt(x, z, t)` give the surface under a boat, a buoy or a duck.
 // waves: [{ dir: [x, z], length: m, height: m (crest to trough), speed?: m/s }]. Speed defaults
 // to what deep water does at that length. Keep total height small against length or it looks like jelly.
 export function waterSurface({ size = [40, 40], center = [0, 0], level = 0, segments = 128, material = null, tile = null, waves = [{ dir: [1, 0.3], length: 6, height: 0.12 }, { dir: [0.4, 1], length: 2.3, height: 0.05 }] } = {}) {
@@ -157,10 +157,11 @@ export function waterSurface({ size = [40, 40], center = [0, 0], level = 0, segm
     mesh,
     update,
     heightAt: (x, z, t) => sample(x, z, t, { y: 0, dx: 0, dz: 0 }).y,
-    // Rotation that lays an object on the surface: [pitch about x, roll about z], radians.
-    tiltAt: (x, z, t) => {
+    // The way the surface faces at a point, like terrain's normalAt. To lay an object on it:
+    // object.quaternion.setFromUnitVectors(object.up, lake.normalAt(x, z, t)); object.rotateY(heading);
+    normalAt: (x, z, t) => {
       const q = sample(x, z, t, { y: 0, dx: 0, dz: 0 });
-      return [Math.atan(q.dz), -Math.atan(q.dx)];
+      return new THREE.Vector3(-q.dx, 1, -q.dz).normalize();
     },
   };
 }
